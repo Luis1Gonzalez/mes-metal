@@ -154,7 +154,7 @@ export const crearDatosEjemplo = () => {
     created_at: haceDias(i.dias),
   }))
 
-  // Códigos con el formato actual (LOTEDDMMAA-N) según el día de creación.
+  // Códigos con el formato actual (LOTE DDMMAA-N) según el día de creación.
   // Se asignan después de enlazar las incidencias, que usan los códigos provisionales.
   const asignados = []
   ;[...lotes]

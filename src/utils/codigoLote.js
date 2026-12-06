@@ -1,10 +1,10 @@
-// Formato de código de lote: LOTE + fecha DDMMAA + "-" + número de lote del día
-// Ejemplo: LOTE071226-1 es el primer lote creado el 7 de diciembre de 2026.
+// Formato de código de lote: LOTE + espacio + fecha DDMMAA + "-" + número de lote del día
+// Ejemplo: LOTE 071226-1 es el primer lote creado el 7 de diciembre de 2026.
 
 const dosDigitos = (n) => String(n).padStart(2, '0')
 
 export const prefijoCodigoLote = (fecha = new Date()) =>
-  `LOTE${dosDigitos(fecha.getDate())}${dosDigitos(fecha.getMonth() + 1)}${dosDigitos(fecha.getFullYear() % 100)}-`
+  `LOTE ${dosDigitos(fecha.getDate())}${dosDigitos(fecha.getMonth() + 1)}${dosDigitos(fecha.getFullYear() % 100)}-`
 
 // Devuelve el siguiente código libre del día, a partir de los códigos que ya existen
 export const siguienteCodigoLote = (codigosExistentes, fecha = new Date()) => {

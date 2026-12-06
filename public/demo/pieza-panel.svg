@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+  <rect width="400" height="300" fill="#0f172a"/>
+  <g fill="none" stroke="#94a3b8" stroke-width="3" stroke-linejoin="round"><path d="M120 30 h40 v220 h-40 z"/><path d="M160 30 l30 15 v190 l-30 15"/><circle cx="140" cy="70" r="6"/><circle cx="140" cy="140" r="6"/><circle cx="140" cy="210" r="6"/><path d="M240 50 v200" stroke-dasharray="8 6"/><text x="252" y="150" font-family="Arial" font-size="14" fill="#94a3b8" stroke="none">2100</text></g>
+  <text x="200" y="285" text-anchor="middle" font-family="Arial" font-size="13" fill="#64748b">Panel lateral 2100</text>
+</svg>

@@ -1,0 +1,84 @@
+// Base de datos en el navegador (localStorage) con datos de ejemplo.
+import { crearDatosEjemplo } from './datosEjemplo'
+import { borrarTodosLosArchivos } from './archivos'
+
+const CLAVE = 'pp-demo-db-v1'
+
+let tablas = null
+
+const cargar = () => {
+  if (tablas) return tablas
+  try {
+    tablas = JSON.parse(localStorage.getItem(CLAVE))
+  } catch {
+    tablas = null
+  }
+  if (!tablas) {
+    tablas = crearDatosEjemplo()
+    guardar()
+  }
+  return tablas
+}
+
+export const guardar = () => {
+  localStorage.setItem(CLAVE, JSON.stringify(tablas))
+}
+
+export const tabla = (nombre) => {
+  const t = cargar()
+  if (!t[nombre]) t[nombre] = []
+  return t[nombre]
+}
+
+export const reemplazarTabla = (nombre, filas) => {
+  cargar()[nombre] = filas
+}
+
+export const restaurarDatosEjemplo = () => {
+  borrarTodosLosArchivos()
+  tablas = crearDatosEjemplo()
+  guardar()
+}
+
+// Relaciones para los "embeds" del select: tabla -> { tablaRelacionada: columnaFK }
+export const RELACIONES = {
+  incidencias: { lotes: 'lote_id', profiles: 'reportado_por' },
+  lote_fases_historial: { lotes: 'lote_id', profiles: 'cambiado_por' },
+  lotes: { profiles: 'creado_por' },
+}
+
+// Borrados en cascada: al borrar una fila de la clave, se borran las filas hijas
+export const CASCADAS = {
+  lotes: [
+    ['incidencias', 'lote_id'],
+    ['lote_fases_historial', 'lote_id'],
+  ],
+}
+
+// Valores por defecto al insertar (como los DEFAULT de Postgres)
+export const valoresPorDefecto = (nombreTabla) => {
+  const ahora = new Date().toISOString()
+  const comunes = { id: crypto.randomUUID(), created_at: ahora }
+
+  switch (nombreTabla) {
+    case 'lotes':
+      return {
+        ...comunes, estado: 'pendiente', programador_id: null, fecha_inicio_programacion: null,
+        fecha_finalizacion: null, fecha_completado: null, puesto: null, escaneo_url: null,
+        fase_actual: null, archivado: false,
+      }
+    case 'lote_fases_historial':
+      return { ...comunes, fecha_cambio: ahora }
+    case 'incidencias':
+      return { ...comunes, piezas_afectadas: [], imagenes_urls: [] }
+    case 'chapas_retales': {
+      const max = tabla('chapas_retales').reduce((m, r) => {
+        const n = Number(String(r.codigo ?? '').replace(/\D/g, ''))
+        return Number.isNaN(n) ? m : Math.max(m, n)
+      }, 0)
+      return { ...comunes, codigo: `RET-${String(max + 1).padStart(4, '0')}` }
+    }
+    default:
+      return comunes
+  }
+}

@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { X, Printer } from 'lucide-react'
+import { urlApp } from '../../lib/modo'
 
 const ChecklistModal = ({ lote, onClose }) => {
-  const urlLanzamiento = `${window.location.origin}/lotes/${lote.id}/lanzar-produccion`
+  const urlLanzamiento = urlApp(`/lotes/${lote.id}/lanzar-produccion`)
 
   // Los sistemas de archivos no permiten "/" en un nombre de archivo,
   // así que lo reemplazamos por "-" para el nombre sugerido del PDF.

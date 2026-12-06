@@ -1,6 +1,15 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { BACKEND_LOCAL } from '../lib/modo'
+import { USUARIOS_DEMO, PASSWORD_DEMO } from '../lib/backendLocal/cliente'
+
+const NOMBRES_ROL = {
+  programador: 'Programador',
+  jefe_seccion: 'Jefe de sección',
+  jefe_turno: 'Jefe de turno',
+  jefe_procesos: 'Jefe de procesos',
+}
 
 const Login = () => {
   const { login } = useAuth()
@@ -11,12 +20,11 @@ const Login = () => {
   const [error, setError] = useState(null)
   const [cargando, setCargando] = useState(false)
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+  const entrar = async (correo, clave) => {
     setCargando(true)
     setError(null)
 
-    const { error } = await login(email, password)
+    const { error } = await login(correo, clave)
 
     setCargando(false)
 
@@ -28,8 +36,13 @@ const Login = () => {
     navigate('/')
   }
 
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    entrar(email, password)
+  }
+
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center px-6">
+    <div className="min-h-screen bg-slate-950 flex flex-col lg:flex-row items-center justify-center gap-6 px-6 py-10">
       <form onSubmit={handleSubmit} className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-8 space-y-5">
         <div>
           <p className="text-slate-400 text-sm font-medium tracking-wide uppercase mb-1">
@@ -70,6 +83,33 @@ const Login = () => {
           {cargando ? 'Entrando...' : 'Entrar'}
         </button>
       </form>
+
+      {BACKEND_LOCAL && (
+        <div className="w-full max-w-sm bg-slate-900 border border-amber-600/30 rounded-2xl p-6 space-y-3">
+          <div>
+            <h2 className="text-base font-bold text-white">Probar la demo</h2>
+            <p className="text-xs text-slate-400 mt-1">
+              Entra con uno de estos perfiles para ver qué puede hacer cada puesto.
+              Contraseña de todos: <span className="font-mono text-slate-300">{PASSWORD_DEMO}</span>
+            </p>
+          </div>
+
+          {USUARIOS_DEMO.map((u) => (
+            <button
+              key={u.id}
+              type="button"
+              disabled={cargando}
+              onClick={() => entrar(u.email, PASSWORD_DEMO)}
+              className="w-full text-left px-4 py-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 rounded-lg transition-colors disabled:opacity-50"
+            >
+              <p className="text-sm font-semibold text-white">
+                {u.nombre} <span className="font-normal text-amber-400">· {NOMBRES_ROL[u.role] ?? u.role}</span>
+              </p>
+              <p className="text-xs text-slate-500 mt-0.5">{u.descripcion}</p>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

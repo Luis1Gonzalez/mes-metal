@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+  <rect width="400" height="300" fill="#0f172a"/>
+  <g fill="none" stroke="#94a3b8" stroke-width="3" stroke-linejoin="round"><rect x="90" y="60" width="90" height="170" rx="6"/><rect x="220" y="60" width="90" height="170" rx="6"/><rect x="180" y="60" width="40" height="170" rx="18"/><circle cx="135" cy="100" r="9"/><circle cx="135" cy="190" r="9"/><circle cx="265" cy="100" r="9"/><circle cx="265" cy="190" r="9"/></g>
+  <text x="200" y="285" text-anchor="middle" font-family="Arial" font-size="13" fill="#64748b">Pletina perforada estándar</text>
+</svg>

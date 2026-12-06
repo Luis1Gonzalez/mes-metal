@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+  <rect width="400" height="300" fill="#0f172a"/>
+  <g fill="none" stroke="#94a3b8" stroke-width="3" stroke-linejoin="round"><path d="M70 80 h260 v120 h-260 z"/><path d="M70 80 l-25 -25 h310 l-25 25"/><rect x="170" y="110" width="60" height="60" rx="4"/><circle cx="110" cy="140" r="10"/><circle cx="290" cy="140" r="10"/></g>
+  <text x="200" y="285" text-anchor="middle" font-family="Arial" font-size="13" fill="#64748b">Refuerzo de anclaje</text>
+</svg>

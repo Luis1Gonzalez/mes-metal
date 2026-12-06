@@ -1,16 +1,21 @@
-# React + Vite
+# Programación de producción
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicación web para el departamento de producción: lotes y sus fases, incidencias, piezas estándar, herramientas (torreta e inventario) y stock de chapa.
 
-Currently, two official plugins are available:
+**Demo:** https://luis1gonzalez.github.io/programacion-produccion/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Modos de funcionamiento
 
-## React Compiler
+| Comando | Datos | Uso |
+|---|---|---|
+| `npm run dev` | En el navegador, con datos de ejemplo | Desarrollo diario, sin servidor ni base de datos |
+| `npm run dev:supabase` | Supabase (URL y clave en `.env`) | Probar contra la base de datos real |
+| `npm run build:demo` | En el navegador, con datos de ejemplo | Build de la demo pública (GitHub Pages) |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+En modo local los datos se guardan en el `localStorage` del navegador. El aviso «Versión demo» de la esquina inferior permite restaurar los datos de ejemplo. Los usuarios de ejemplo (uno por rol) aparecen en la pantalla de login; la contraseña de todos es `demo1234`.
 
-## Expanding the ESLint configuration
+El backend local está en [src/lib/backendLocal/](src/lib/backendLocal/) e imita la parte de `supabase-js` que usa la app, así que las páginas no saben si hablan con Supabase o con el navegador. Los datos de ejemplo están en [datosEjemplo.js](src/lib/backendLocal/datosEjemplo.js).
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Publicación de la demo
+
+Cada `push` a `main` compila la demo y la publica en GitHub Pages ([.github/workflows/demo.yml](.github/workflows/demo.yml)).

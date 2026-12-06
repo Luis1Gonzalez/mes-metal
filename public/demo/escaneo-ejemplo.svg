@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="595" height="842" viewBox="0 0 595 842" font-family="Arial, sans-serif">
+  <rect width="595" height="842" fill="#f4f1ea"/>
+  <text x="297" y="70" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">CHECKLIST DE LOTE</text>
+  <text x="297" y="98" text-anchor="middle" font-size="13" fill="#666">Escaneo de ejemplo · versión demo</text>
+  <g font-size="14" fill="#333">
+    <text x="60" y="160">Lote revisado y programado</text><text x="480" y="160" font-size="20" fill="#1a7f37">✔</text>
+    <text x="60" y="200">Planos comprobados</text><text x="480" y="200" font-size="20" fill="#1a7f37">✔</text>
+    <text x="60" y="240">Material disponible en almacén</text><text x="480" y="240" font-size="20" fill="#1a7f37">✔</text>
+    <text x="60" y="280">Programas CNC cargados</text><text x="480" y="280" font-size="20" fill="#1a7f37">✔</text>
+    <text x="60" y="320">Herramientas montadas en torreta</text><text x="480" y="320" font-size="20" fill="#1a7f37">✔</text>
+  </g>
+  <line x1="60" y1="720" x2="260" y2="720" stroke="#444"/>
+  <text x="60" y="740" font-size="12" fill="#666">Firma del programador</text>
+  <path d="M75 705 q20 -30 40 0 t40 0 t40 -10" stroke="#1d3c8f" stroke-width="2" fill="none"/>
+</svg>

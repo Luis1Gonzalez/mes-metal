@@ -1,8 +1,9 @@
 import jsPDF from 'jspdf'
 import QRCode from 'qrcode'
+import { urlApp } from '../lib/modo'
 
 export const generarChecklistPdf = async (lote) => {
-  const urlLanzamiento = `${window.location.origin}/lotes/${lote.id}/lanzar-produccion`
+  const urlLanzamiento = urlApp(`/lotes/${lote.id}/lanzar-produccion`)
 
   // Generamos el QR como imagen (data URL) para insertarla en el PDF
   const qrDataUrl = await QRCode.toDataURL(urlLanzamiento, { width: 300, margin: 1 })

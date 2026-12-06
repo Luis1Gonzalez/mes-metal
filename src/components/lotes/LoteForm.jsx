@@ -1,27 +1,36 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { Loader2 } from 'lucide-react'
 
-const LoteForm = ({ onSubmit, onCancel }) => {
-  const [codigo, setCodigo] = useState('')
+const LoteForm = ({ obtenerCodigoPropuesto, onSubmit, onCancel }) => {
+  const [codigoPropuesto, setCodigoPropuesto] = useState(null)
+  const [creando, setCreando] = useState(false)
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    obtenerCodigoPropuesto()
+      .then(setCodigoPropuesto)
+      .catch(() => setCodigoPropuesto(null))
+  }, [obtenerCodigoPropuesto])
+
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    onSubmit(codigo.trim())
+    setCreando(true)
+    await onSubmit()
+    setCreando(false)
   }
 
   return (
     <form onSubmit={handleSubmit} className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
       <div>
-        <label className="block text-sm font-medium text-slate-300 mb-1.5">Código del lote</label>
-        <input
-          type="text"
-          required
-          placeholder="26LOTE 28/31_2"
-          value={codigo}
-          onChange={(e) => setCodigo(e.target.value)}
-          className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
-        />
+        <p className="block text-sm font-medium text-slate-300 mb-1.5">Código del lote</p>
+        <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 min-h-9.5">
+          {codigoPropuesto ? (
+            <span className="text-sm font-mono font-semibold text-white">{codigoPropuesto}</span>
+          ) : (
+            <Loader2 className="w-4 h-4 text-slate-500 animate-spin" />
+          )}
+        </div>
         <p className="text-xs text-slate-500 mt-1.5">
-          Escribe el código exacto tal como viene en la portada impresa.
+          Se genera automáticamente: LOTE + fecha de hoy (DDMMAA) + número de lote del día.
         </p>
       </div>
 
@@ -35,9 +44,10 @@ const LoteForm = ({ onSubmit, onCancel }) => {
         </button>
         <button
           type="submit"
-          className="px-5 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors"
+          disabled={creando}
+          className="px-5 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 rounded-lg transition-colors"
         >
-          Crear lote
+          {creando ? 'Creando...' : 'Crear lote'}
         </button>
       </div>
     </form>

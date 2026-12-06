@@ -2,6 +2,7 @@
 // Las fechas se calculan respecto al momento de crearlos, para que la demo
 // siempre parezca "viva".
 import { FASES_PRODUCCION } from '../../config/fasesProduccion'
+import { siguienteCodigoLote } from '../../utils/codigoLote'
 
 export const PASSWORD_DEMO = 'demo1234'
 
@@ -152,6 +153,16 @@ export const crearDatosEjemplo = () => {
     imagenes_urls: [],
     created_at: haceDias(i.dias),
   }))
+
+  // Códigos con el formato actual (LOTEDDMMAA-N) según el día de creación.
+  // Se asignan después de enlazar las incidencias, que usan los códigos provisionales.
+  const asignados = []
+  ;[...lotes]
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .forEach((l) => {
+      l.codigo = siguienteCodigoLote(asignados, new Date(l.created_at))
+      asignados.push(l.codigo)
+    })
 
   const piezas_estandar = [
     ['PE-001', 'Pletina perforada estándar', 'CNC-1021', 'pieza-pletina.svg'],

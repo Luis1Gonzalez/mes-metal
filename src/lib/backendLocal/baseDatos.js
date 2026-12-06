@@ -2,12 +2,15 @@
 import { crearDatosEjemplo } from './datosEjemplo'
 import { borrarTodosLosArchivos } from './archivos'
 
-const CLAVE = 'pp-demo-db-v1'
+// Cambiar la versión cuando cambien los datos de ejemplo, para que se recarguen
+const CLAVE = 'pp-demo-db-v2'
+const CLAVES_ANTIGUAS = ['pp-demo-db-v1']
 
 let tablas = null
 
 const cargar = () => {
   if (tablas) return tablas
+  CLAVES_ANTIGUAS.forEach((k) => localStorage.removeItem(k))
   try {
     tablas = JSON.parse(localStorage.getItem(CLAVE))
   } catch {

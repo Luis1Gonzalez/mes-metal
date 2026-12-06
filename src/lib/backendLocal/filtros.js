@@ -43,6 +43,16 @@ export const cumple = (fila, columna, operador, valor) => {
       return comparar(actual, esperado) < 0
     case 'lte':
       return comparar(actual, esperado) <= 0
+    case 'like':
+    case 'ilike': {
+      if (actual == null) return false
+      // % = cualquier texto, _ = un carácter; el resto se compara literalmente
+      const patron = String(valor)
+        .split('')
+        .map((c) => (c === '%' ? '.*' : c === '_' ? '.' : c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+        .join('')
+      return new RegExp(`^${patron}$`, operador === 'ilike' ? 'i' : '').test(String(actual))
+    }
     case 'in': {
       const lista = Array.isArray(valor)
         ? valor

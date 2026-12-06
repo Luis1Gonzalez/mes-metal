@@ -7,6 +7,7 @@ import { FASES_PRODUCCION } from '../config/fasesProduccion'
 import LoteCard from '../components/lotes/LoteCard'
 import LoteForm from '../components/lotes/LoteForm'
 import FinalizarLoteModal from '../components/lotes/FinalizarLoteModal'
+import { prefijoCodigoLote, siguienteCodigoLote } from '../utils/codigoLote'
 
 const DIAS_ANTES_DE_ARCHIVAR = 30
 
@@ -116,7 +117,27 @@ const Lotes = () => {
     navigate('/login')
   }
 
-  const handleCrearLote = async (codigo) => {
+  // Busca los lotes de hoy (incluidos archivados) y devuelve el siguiente código libre
+  const obtenerSiguienteCodigo = async () => {
+    const ahora = new Date()
+    const { data, error } = await supabase
+      .from('lotes')
+      .select('codigo')
+      .like('codigo', `${prefijoCodigoLote(ahora)}%`)
+
+    if (error) throw error
+    return siguienteCodigoLote(data.map((l) => l.codigo), ahora)
+  }
+
+  const handleCrearLote = async () => {
+    let codigo
+    try {
+      codigo = await obtenerSiguienteCodigo()
+    } catch (err) {
+      alert(`No se pudo generar el código del lote: ${err.message}`)
+      return
+    }
+
     const { error } = await supabase
       .from('lotes')
       .insert({
@@ -334,6 +355,7 @@ const Lotes = () => {
       <main className="max-w-6xl mx-auto px-6 py-8">
         {mostrarFormulario ? (
           <LoteForm
+            obtenerCodigoPropuesto={obtenerSiguienteCodigo}
             onSubmit={handleCrearLote}
             onCancel={() => setMostrarFormulario(false)}
           />

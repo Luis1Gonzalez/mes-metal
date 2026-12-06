@@ -1,5 +1,5 @@
 // Constructor de consultas compatible con la parte de supabase-js que usa la app:
-// from(t).select(cols).eq().neq().in().is().gt().gte().lt().lte().or().order().limit().single()
+// from(t).select(cols).eq().neq().in().is().gt().gte().lt().lte().like().ilike().or().order().limit().single()
 // from(t).insert(obj | obj[]), .update(obj).eq(...), .delete().eq(...)
 import { tabla, reemplazarTabla, guardar, RELACIONES, CASCADAS, valoresPorDefecto } from './baseDatos'
 import { cumple, compilarLogico, separarNivelSuperior, compararParaOrden } from './filtros'
@@ -99,6 +99,8 @@ class Consulta {
   lte(c, v) { return this.filtro(c, 'lte', v) }
   is(c, v) { return this.filtro(c, 'is', v) }
   in(c, v) { return this.filtro(c, 'in', v) }
+  like(c, v) { return this.filtro(c, 'like', v) }
+  ilike(c, v) { return this.filtro(c, 'ilike', v) }
 
   or(expresion) {
     this.filtros.push(compilarLogico(expresion, 'or'))

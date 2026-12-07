@@ -280,6 +280,33 @@ export const crearDatosEjemplo = () => {
     material, espesor, ancho, largo, cantidad, created_at: haceDias(10 - i),
   }))
 
+  // Consumibles de oficina: catálogo y peticiones en sus tres estados
+  const consumibles = [
+    ['Folios A4', 'cajas', 2, true, 3],
+    ['Tóner impresora oficina', 'unidades', 1, true, 1],
+    ['Cinta de embalar', 'rollos', 6, true, 2],
+    ['Rotuladores permanentes', 'cajas', 1, false, null],
+    ['Etiquetas adhesivas', 'rollos', 4, false, null],
+    ['Guantes de trabajo', 'cajas', 3, true, 1],
+  ].map(([nombre, unidad, stock, favorito, stock_minimo]) => ({
+    id: id('cons'), nombre, unidad, stock, favorito, stock_minimo, created_at: haceDias(40),
+  }))
+  const idConsumible = (nombre) => consumibles.find((c) => c.nombre === nombre).id
+  const peticion = (nombre, cantidad, estado, solicitante, horas) => ({
+    id: id('pet'), consumible_id: idConsumible(nombre), cantidad, estado, nota: null,
+    solicitado_por: solicitante, created_at: haceHoras(horas),
+    pedido_por: estado !== 'a_pedir' ? 'u-jefe-seccion' : null,
+    pedido_at: estado !== 'a_pedir' ? haceHoras(horas - 2) : null,
+    recibido_por: estado === 'recibido' ? 'u-jefe-seccion' : null,
+    recibido_at: estado === 'recibido' ? haceHoras(horas - 20) : null,
+  })
+  const peticiones_consumible = [
+    peticion('Folios A4', 5, 'a_pedir', 'u-programador-1', 2),
+    peticion('Rotuladores permanentes', 2, 'a_pedir', 'u-jefe-turno', 26),
+    peticion('Tóner impresora oficina', 2, 'pedido', 'u-programador-2', 50),
+    peticion('Cinta de embalar', 6, 'recibido', 'u-jefe-procesos', 100),
+  ]
+
   return {
     profiles: USUARIOS_DEMO.map(({ id, nombre, role }) => ({ id, nombre, role })),
     fases_produccion: FASES,
@@ -294,5 +321,8 @@ export const crearDatosEjemplo = () => {
     torreta_posiciones,
     chapas_stock,
     chapas_retales,
+    consumibles,
+    peticiones_consumible,
+    avisos: [],
   }
 }

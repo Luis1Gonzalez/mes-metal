@@ -3,8 +3,8 @@ import { crearDatosEjemplo } from './datosEjemplo'
 import { borrarTodosLosArchivos } from './archivos'
 
 // Cambiar la versión cuando cambien los datos de ejemplo, para que se recarguen
-const CLAVE = 'pp-demo-db-v9'
-const CLAVES_ANTIGUAS = ['pp-demo-db-v1', 'pp-demo-db-v2', 'pp-demo-db-v3', 'pp-demo-db-v4', 'pp-demo-db-v5', 'pp-demo-db-v6', 'pp-demo-db-v7', 'pp-demo-db-v8']
+const CLAVE = 'pp-demo-db-v10'
+const CLAVES_ANTIGUAS = Array.from({ length: 9 }, (_, i) => `pp-demo-db-v${i + 1}`)
 
 let tablas = null
 
@@ -51,6 +51,7 @@ export const RELACIONES = {
   lote_involucrados: { lotes: 'lote_id', profiles: 'usuario_id' },
   lote_notas: { lotes: 'lote_id', profiles: 'autor_id' },
   torreta_posiciones: { herramientas: 'herramienta_id' },
+  peticiones_consumible: { consumibles: 'consumible_id' },
 }
 
 // No se puede borrar una fila de la clave si otra la apunta (FK on delete restrict)
@@ -66,6 +67,7 @@ export const UNICOS = {
 // Columnas que un update no puede cambiar (triggers de la base de datos)
 export const INMUTABLES = {
   incidencias: ['reportado_por', 'created_at'],
+  consumibles: ['stock'], // solo cambia con ajustar_stock_consumible y al recibir
 }
 
 // Al borrar una fila de la clave, estas columnas que la apuntan pasan a null
@@ -81,6 +83,7 @@ export const CASCADAS = {
     ['lote_involucrados', 'lote_id'],
     ['lote_notas', 'lote_id'],
   ],
+  consumibles: [['peticiones_consumible', 'consumible_id']],
 }
 
 // Valores por defecto al insertar (como los DEFAULT de Postgres)

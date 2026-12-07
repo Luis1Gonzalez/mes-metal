@@ -6,6 +6,7 @@ import Lotes from './pages/Lotes'
 import PiezasEstandar from './pages/PiezasEstandar'
 import Chapa from './pages/Chapa'
 import Usuarios from './pages/Usuarios'
+import Consumibles from './pages/Consumibles'
 import Login from './pages/Login'
 import ProtectedRoute from './components/ProtectedRoute'
 import { SECCIONES } from './config/secciones'
@@ -17,6 +18,7 @@ const PAGINAS = {
   herramientas: Herramientas,
   piezas: PiezasEstandar,
   chapa: Chapa,
+  consumibles: Consumibles,
   usuarios: Usuarios,
 }
 

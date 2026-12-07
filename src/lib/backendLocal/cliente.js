@@ -6,6 +6,7 @@ import { USUARIOS_DEMO, PASSWORD_DEMO } from './datosEjemplo'
 import { restaurarDatosEjemplo, tabla, guardar } from './baseDatos'
 import { CLAVE_SESION, leerSesion } from './sesion'
 import { ejecutarRpc } from './rpc'
+import { crearCanal } from './realtime'
 
 const oyentes = new Set()
 const RETARDO_MS = 120
@@ -53,6 +54,9 @@ export const crearClienteLocal = () => ({
     new Promise((resolve) => setTimeout(() => resolve(ejecutarRpc(nombre, parametros)), RETARDO_MS)),
   storage: crearStorage(),
   auth,
+  realtime: { setAuth: () => {} },
+  channel: () => crearCanal(),
+  removeChannel: (canal) => canal.unsubscribe(),
 })
 
 export { USUARIOS_DEMO, PASSWORD_DEMO, restaurarDatosEjemplo }

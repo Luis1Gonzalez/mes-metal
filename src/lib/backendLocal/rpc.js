@@ -6,6 +6,7 @@ import { leerSesion } from './sesion'
 import { puede } from '../../config/permisos'
 import { prefijoCodigoLote, siguienteCodigoLote } from '../../utils/codigoLote'
 import { USUARIOS_DEMO } from './datosEjemplo'
+import { emitir } from './realtime'
 
 const TOTAL_PUESTOS = 27
 const ROLES_VALIDOS = ['programador', 'jefe_turno', 'jefe_seccion', 'jefe_procesos', 'operario', 'admin']
@@ -62,6 +63,25 @@ const primerPuestoLibre = () => {
 }
 
 const copia = (v) => JSON.parse(JSON.stringify(v))
+
+// Lo que en Supabase hacen los triggers avisar_peticion y avisar_stock_minimo
+const avisar = (aviso) => {
+  const fila = { id: crypto.randomUUID(), destinatario_id: null, destinatario_rol: null, created_at: new Date().toISOString(), ...aviso }
+  tabla('avisos').push(fila)
+  emitir('avisos', 'INSERT', fila)
+}
+
+const avisarSiMinimo = (consumible, stockAnterior, origenId) => {
+  if (consumible.favorito && consumible.stock_minimo != null &&
+      consumible.stock <= consumible.stock_minimo && stockAnterior > consumible.stock_minimo) {
+    avisar({
+      tipo: 'stock_minimo', destinatario_rol: 'jefe_seccion', origen_id: origenId, referencia_id: consumible.id,
+      mensaje: `${consumible.nombre} ha llegado al mínimo: quedan ${consumible.stock} ${consumible.unidad}`,
+    })
+  }
+}
+
+const UNIDADES = ['unidades', 'cajas', 'rollos']
 
 const funciones = {
   crear_lote() {
@@ -383,6 +403,80 @@ const funciones = {
 
     reemplazarTabla('torreta_posiciones', resultado)
     return null
+  },
+
+  solicitar_consumible({ p_nombre, p_cantidad, p_unidad = 'unidades', p_nota = null }) {
+    const usuario = exigir('consumible:solicitar', 'pedir consumibles')
+    const nombre = String(p_nombre ?? '').trim()
+    if (!nombre) throw new ErrorRpc('Indica qué hay que pedir.')
+    if (!(p_cantidad >= 1)) throw new ErrorRpc('La cantidad debe ser al menos 1.')
+
+    let consumible = tabla('consumibles').find((c) => c.nombre.trim().toLowerCase() === nombre.toLowerCase())
+    if (!consumible) {
+      consumible = {
+        id: crypto.randomUUID(), nombre, unidad: UNIDADES.includes(p_unidad) ? p_unidad : 'unidades',
+        stock: 0, favorito: false, stock_minimo: null, created_at: new Date().toISOString(),
+      }
+      tabla('consumibles').push(consumible)
+    }
+
+    const peticion = {
+      id: crypto.randomUUID(), consumible_id: consumible.id, cantidad: p_cantidad, estado: 'a_pedir',
+      nota: String(p_nota ?? '').trim() || null, solicitado_por: usuario.id, pedido_por: null, recibido_por: null,
+      created_at: new Date().toISOString(), pedido_at: null, recibido_at: null,
+    }
+    tabla('peticiones_consumible').push(peticion)
+    avisar({
+      tipo: 'peticion_nueva', destinatario_rol: 'jefe_seccion', origen_id: usuario.id, referencia_id: peticion.id,
+      mensaje: `Nueva petición: ${p_cantidad} ${consumible.unidad} de ${consumible.nombre}`,
+    })
+    return peticion
+  },
+
+  marcar_consumible_pedido({ p_peticion_id }) {
+    const usuario = exigir('consumible:gestionar', 'tramitar pedidos de consumibles')
+    const peticion = tabla('peticiones_consumible').find((p) => p.id === p_peticion_id && p.estado === 'a_pedir')
+    if (!peticion) throw new ErrorRpc('La petición no existe o ya estaba pedida.')
+
+    Object.assign(peticion, { estado: 'pedido', pedido_por: usuario.id, pedido_at: new Date().toISOString() })
+    const c = tabla('consumibles').find((x) => x.id === peticion.consumible_id)
+    if (peticion.solicitado_por) {
+      avisar({
+        tipo: 'peticion_pedida', destinatario_id: peticion.solicitado_por, origen_id: usuario.id, referencia_id: peticion.id,
+        mensaje: `Ya está pedido: ${peticion.cantidad} ${c.unidad} de ${c.nombre}`,
+      })
+    }
+    return peticion
+  },
+
+  marcar_consumible_recibido({ p_peticion_id }) {
+    const usuario = exigir('consumible:gestionar', 'tramitar pedidos de consumibles')
+    const peticion = tabla('peticiones_consumible').find((p) => p.id === p_peticion_id && p.estado === 'pedido')
+    if (!peticion) throw new ErrorRpc('La petición no existe o no está pedida.')
+
+    Object.assign(peticion, { estado: 'recibido', recibido_por: usuario.id, recibido_at: new Date().toISOString() })
+    const c = tabla('consumibles').find((x) => x.id === peticion.consumible_id)
+    c.stock += peticion.cantidad
+    if (peticion.solicitado_por) {
+      avisar({
+        tipo: 'peticion_recibida', destinatario_id: peticion.solicitado_por, origen_id: usuario.id, referencia_id: peticion.id,
+        mensaje: `Ha llegado: ${peticion.cantidad} ${c.unidad} de ${c.nombre}`,
+      })
+    }
+    return peticion
+  },
+
+  ajustar_stock_consumible({ p_consumible_id, p_delta }) {
+    const usuario = exigir('consumible:usar', 'cambiar el stock de consumibles')
+    if (!p_delta) throw new ErrorRpc('Indica cuántas unidades sumar o restar.')
+    const c = tabla('consumibles').find((x) => x.id === p_consumible_id)
+    if (!c) throw new ErrorRpc('El consumible no existe.', 'P0002')
+    if (c.stock + p_delta < 0) throw new ErrorRpc('No hay tanto stock.')
+
+    const anterior = c.stock
+    c.stock += p_delta
+    avisarSiMinimo(c, anterior, usuario.id)
+    return c
   },
 
   archivar_lote({ p_lote_id }) {

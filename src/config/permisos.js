@@ -50,6 +50,11 @@ const REGLAS = {
   // Incidencias
   'incidencia:gestionar_ingenieros': ['programador'],
 
+  // Consumibles de oficina
+  'consumible:solicitar': OFICINA,
+  'consumible:usar': OFICINA,
+  'consumible:gestionar': ['jefe_seccion'], // tramitar pedidos y editar el catálogo
+
   // Usuarios
   'usuarios:asignar_roles': [],
 }

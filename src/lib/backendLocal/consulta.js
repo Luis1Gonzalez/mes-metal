@@ -31,6 +31,8 @@ const LECTURA_RESTRINGIDA = {
   chapas_stock: 'seccion:chapa',
   chapas_retales: 'seccion:chapa',
   ingenieros: 'seccion:incidencias',
+  consumibles: 'seccion:consumibles',
+  peticiones_consumible: 'seccion:consumibles',
 }
 
 const rolActual = () => {
@@ -46,6 +48,29 @@ const puedeLeer = (nombreTabla) => {
 // Escrituras directas restringidas por la RLS (tabla -> permiso necesario)
 const ESCRITURA_RESTRINGIDA = {
   ingenieros: 'incidencia:gestionar_ingenieros',
+  consumibles: 'consumible:gestionar',
+}
+
+// Políticas por fila (como las de RLS que miran la propia fila)
+const usuarioActualId = () => leerSesion()?.user?.id ?? null
+
+const FILTRO_LECTURA = {
+  // Cada uno ve sus avisos (por usuario o por rol), nunca los que provocó
+  avisos: (f, uid, rol) =>
+    f.origen_id !== uid && (f.destinatario_id === uid || (f.destinatario_rol && (rol === 'admin' || rol === f.destinatario_rol))),
+}
+
+const FILTRO_BORRADO = {
+  // Cancelar: solo si aún no se ha pedido, y quien la pidió o un gestor
+  peticiones_consumible: (f, uid, rol) =>
+    f.estado === 'a_pedir' && (f.solicitado_por === uid || puede(rol, 'consumible:gestionar')),
+}
+
+// Ajustes que en la BD hace un trigger antes de guardar
+const NORMALIZAR = {
+  consumibles: (f) => {
+    if (!f.favorito) f.stock_minimo = null
+  },
 }
 
 const normalizar = (v) => String(v ?? '').trim().toLowerCase()
@@ -70,6 +95,15 @@ const comprobarUnicos = (nombreTabla, filas) => {
   }
 }
 
+// ¿Puede este usuario ver esta fila? (para el Realtime local: se evalúa con
+// quien está suscrito, como hace la RLS en Supabase Realtime)
+export const filaVisible = (nombreTabla, fila, usuarioId) => {
+  const rol = tabla('profiles').find((p) => p.id === usuarioId)?.role
+  const accion = LECTURA_RESTRINGIDA[nombreTabla]
+  const visible = FILTRO_LECTURA[nombreTabla]
+  return (!accion || puede(rol, accion)) && (!visible || visible(fila, usuarioId, rol))
+}
+
 const SOLO_POR_RPC = {
   lotes: ['insert', 'update'],
   lote_fases_historial: ['insert', 'update', 'delete'],
@@ -78,6 +112,9 @@ const SOLO_POR_RPC = {
   profiles: ['insert', 'update', 'delete'],
   chapas_retales: ['insert', 'update'],
   torreta_posiciones: ['insert', 'update', 'delete'],
+  consumibles: ['insert'],
+  peticiones_consumible: ['insert', 'update'],
+  avisos: ['insert', 'update', 'delete'],
 }
 
 // Proyecta las columnas pedidas, resolviendo embeds como
@@ -258,10 +295,16 @@ class Consulta {
       afectadas = filas.filter((f) => this.coincide(f))
       const ids = new Set(afectadas.map((f) => f.id))
       comprobarUnicos(this.nombreTabla, filas.map((f) => (ids.has(f.id) ? { ...f, ...cambios } : f)))
-      afectadas.forEach((f) => Object.assign(f, cambios))
+      afectadas.forEach((f) => {
+        Object.assign(f, cambios)
+        NORMALIZAR[this.nombreTabla]?.(f)
+      })
       guardar()
     } else if (this.operacion === 'delete') {
-      afectadas = filas.filter((f) => this.coincide(f))
+      const permitido = FILTRO_BORRADO[this.nombreTabla]
+      afectadas = filas.filter(
+        (f) => this.coincide(f) && (!permitido || permitido(f, usuarioActualId(), rolActual()))
+      )
       const ids = new Set(afectadas.map((f) => f.id))
       for (const [otra, fk] of RESTRINGIR_BORRADO[this.nombreTabla] ?? []) {
         if (tabla(otra).some((f) => ids.has(f[fk]))) {
@@ -282,7 +325,10 @@ class Consulta {
       }
       guardar()
     } else {
-      afectadas = puedeLeer(this.nombreTabla) ? filas.filter((f) => this.coincide(f)) : []
+      const visible = FILTRO_LECTURA[this.nombreTabla]
+      afectadas = puedeLeer(this.nombreTabla)
+        ? filas.filter((f) => this.coincide(f) && (!visible || visible(f, usuarioActualId(), rolActual())))
+        : []
     }
 
     if (this.operacion !== 'select' && !this.devolverFilas) {

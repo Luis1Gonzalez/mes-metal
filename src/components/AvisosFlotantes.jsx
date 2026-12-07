@@ -36,7 +36,11 @@ const AvisosFlotantes = () => {
         window.dispatchEvent(new CustomEvent('aviso-recibido', { detail: aviso }))
         setTimeout(() => setAvisos((prev) => prev.filter((a) => a.id !== aviso.id)), DURACION_MS)
       })
-      .subscribe()
+      .subscribe((estado, error) => {
+        if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT') {
+          console.warn(`Avisos en tiempo real: ${estado}`, error ?? '')
+        }
+      })
 
     return () => {
       supabase.removeChannel(canal)

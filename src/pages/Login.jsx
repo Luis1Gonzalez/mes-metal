@@ -59,9 +59,11 @@ const Login = () => {
         )}
 
         <div>
-          <label className="block text-sm font-medium text-slate-300 mb-1.5">Correo</label>
+          <label htmlFor="login-correo" className="block text-sm font-medium text-slate-300 mb-1.5">Correo</label>
           <input
+            id="login-correo"
             type="email"
+            autoComplete="username"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -70,9 +72,11 @@ const Login = () => {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-300 mb-1.5">Contraseña</label>
+          <label htmlFor="login-clave" className="block text-sm font-medium text-slate-300 mb-1.5">Contraseña</label>
           <input
+            id="login-clave"
             type="password"
+            autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}

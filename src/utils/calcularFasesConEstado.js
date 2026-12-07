@@ -1,5 +1,3 @@
-import { FASES_PRODUCCION } from '../config/fasesProduccion'
-
 export const calcularDuracion = (inicio, fin) => {
   if (!fin) return null
   const ms = new Date(fin) - new Date(inicio)
@@ -12,10 +10,10 @@ export const calcularDuracion = (inicio, fin) => {
   return `${minutos}min`
 }
 
-// Cruza el orden fijo de fases con lo que realmente ocurrió (historial),
-// calculando inicio, fin, quién lo cambió y cuánto duró cada una.
-export const calcularFasesConEstado = (lote, historial) => {
-  return FASES_PRODUCCION.map((fase) => {
+// Cruza el orden de las fases (tabla fases_produccion) con lo que realmente
+// ocurrió (historial), calculando inicio, fin, quién lo cambió y cuánto duró.
+export const calcularFasesConEstado = (lote, historial, nombresFases) => {
+  return nombresFases.map((fase) => {
     const indiceEntrada = historial.findIndex((h) => h.fase === fase)
 
     if (indiceEntrada === -1) {

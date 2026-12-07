@@ -4,17 +4,11 @@ import { desde } from './consulta'
 import { crearStorage } from './archivos'
 import { USUARIOS_DEMO, PASSWORD_DEMO } from './datosEjemplo'
 import { restaurarDatosEjemplo } from './baseDatos'
+import { CLAVE_SESION, leerSesion } from './sesion'
+import { ejecutarRpc } from './rpc'
 
-const CLAVE_SESION = 'pp-demo-sesion'
 const oyentes = new Set()
-
-const leerSesion = () => {
-  try {
-    return JSON.parse(localStorage.getItem(CLAVE_SESION))
-  } catch {
-    return null
-  }
-}
+const RETARDO_MS = 120
 
 const notificar = (evento, sesion) => {
   oyentes.forEach((fn) => fn(evento, sesion))
@@ -50,6 +44,8 @@ const auth = {
 
 export const crearClienteLocal = () => ({
   from: desde,
+  rpc: (nombre, parametros) =>
+    new Promise((resolve) => setTimeout(() => resolve(ejecutarRpc(nombre, parametros)), RETARDO_MS)),
   storage: crearStorage(),
   auth,
 })

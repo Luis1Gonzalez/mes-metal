@@ -1,0 +1,234 @@
+// Versión en el navegador de las funciones RPC de supabase/migrations.
+// Mismas reglas (puede() de permisos.js = las de la base de datos) y mismos
+// mensajes de error. Si cambias una función SQL, cambia también la de aquí.
+import { tabla, reemplazarTabla, guardar } from './baseDatos'
+import { leerSesion } from './sesion'
+import { puede } from '../../config/permisos'
+import { prefijoCodigoLote, siguienteCodigoLote } from '../../utils/codigoLote'
+
+const TOTAL_PUESTOS = 27
+
+class ErrorRpc extends Error {
+  constructor(mensaje, codigo = 'P0001') {
+    super(mensaje)
+    this.code = codigo
+  }
+}
+
+const usuarioActual = () => {
+  const sesion = leerSesion()
+  if (!sesion) throw new ErrorRpc('Necesitas iniciar sesión.', '42501')
+  const perfil = tabla('profiles').find((p) => p.id === sesion.user.id)
+  return { id: sesion.user.id, rol: perfil?.role ?? null }
+}
+
+const exigir = (accion, texto) => {
+  const usuario = usuarioActual()
+  if (!puede(usuario.rol, accion)) throw new ErrorRpc(`Tu rol no permite ${texto}.`, '42501')
+  return usuario
+}
+
+const buscarLote = (id) => {
+  const lote = tabla('lotes').find((l) => l.id === id)
+  if (!lote) throw new ErrorRpc('El lote no existe.', 'P0002')
+  return lote
+}
+
+const nombresFases = () =>
+  [...tabla('fases_produccion')].sort((a, b) => a.orden - b.orden).map((f) => f.nombre)
+
+// Historial en orden cronológico (a igual fecha, por orden de inserción)
+const historialDe = (loteId) =>
+  tabla('lote_fases_historial')
+    .filter((h) => h.lote_id === loteId)
+    .sort((a, b) => a.fecha_cambio.localeCompare(b.fecha_cambio))
+
+const registrarFase = (loteId, fase, usuarioId) => {
+  tabla('lote_fases_historial').push({
+    id: crypto.randomUUID(),
+    lote_id: loteId,
+    fase,
+    fecha_cambio: new Date().toISOString(),
+    cambiado_por: usuarioId,
+  })
+}
+
+const primerPuestoLibre = () => {
+  const ocupados = new Set(tabla('lotes').map((l) => l.puesto).filter((p) => p != null))
+  for (let p = 1; p <= TOTAL_PUESTOS; p++) if (!ocupados.has(p)) return p
+  return null
+}
+
+const copia = (v) => JSON.parse(JSON.stringify(v))
+
+const funciones = {
+  crear_lote() {
+    const usuario = exigir('lote:crear', 'crear lotes')
+    const ahora = new Date()
+    const prefijo = prefijoCodigoLote(ahora)
+    const codigos = tabla('lotes').map((l) => l.codigo).filter((c) => c.startsWith(prefijo))
+    const lote = {
+      id: crypto.randomUUID(),
+      codigo: siguienteCodigoLote(codigos, ahora),
+      estado: 'pendiente',
+      creado_por: usuario.id,
+      programador_id: null,
+      fecha_inicio_programacion: null,
+      fecha_finalizacion: null,
+      fecha_completado: null,
+      puesto: null,
+      escaneo_url: null,
+      fase_actual: null,
+      archivado: false,
+      created_at: ahora.toISOString(),
+    }
+    tabla('lotes').push(lote)
+    return lote
+  },
+
+  editar_codigo_lote({ p_lote_id, p_codigo }) {
+    const usuario = exigir('lote:tomar', 'editar códigos de lote')
+    const lote = buscarLote(p_lote_id)
+    const codigo = String(p_codigo ?? '').trim()
+
+    if (lote.estado !== 'pendiente') throw new ErrorRpc('Solo se puede cambiar el código de un lote pendiente.')
+    if (lote.creado_por !== usuario.id && !puede(usuario.rol, 'lote:editar_codigo')) {
+      throw new ErrorRpc('Solo quien creó el lote o un jefe de sección puede cambiar su código.', '42501')
+    }
+    if (!codigo) throw new ErrorRpc('El código no puede estar vacío.')
+    if (tabla('lotes').some((l) => l.codigo === codigo && l.id !== lote.id)) {
+      throw new ErrorRpc(`Ya existe un lote con el código ${codigo}.`, '23505')
+    }
+
+    lote.codigo = codigo
+    return lote
+  },
+
+  tomar_lote({ p_lote_id }) {
+    const usuario = exigir('lote:tomar', 'tomar lotes')
+    const lote = buscarLote(p_lote_id)
+    if (lote.estado !== 'pendiente') throw new ErrorRpc('Este lote ya no está pendiente: alguien lo tomó antes.')
+
+    Object.assign(lote, {
+      estado: 'programando',
+      programador_id: usuario.id,
+      fecha_inicio_programacion: new Date().toISOString(),
+    })
+    return lote
+  },
+
+  finalizar_programacion({ p_lote_id, p_puesto, p_escaneo_url }) {
+    const usuario = exigir('lote:finalizar_programacion', 'finalizar la programación')
+    const lote = buscarLote(p_lote_id)
+
+    if (lote.estado !== 'programando') throw new ErrorRpc('El lote no está en programación.')
+    if (lote.programador_id !== usuario.id && usuario.rol !== 'admin') {
+      throw new ErrorRpc('Solo quien programa el lote puede finalizarlo.', '42501')
+    }
+    if (!Number.isInteger(p_puesto) || p_puesto < 1 || p_puesto > TOTAL_PUESTOS) {
+      throw new ErrorRpc('El puesto debe estar entre 1 y 27.')
+    }
+    if (tabla('lotes').some((l) => l.puesto === p_puesto && l.id !== lote.id)) {
+      throw new ErrorRpc(`El puesto ${p_puesto} ya está ocupado.`, '23505')
+    }
+
+    Object.assign(lote, {
+      estado: 'programado',
+      fecha_finalizacion: new Date().toISOString(),
+      puesto: p_puesto,
+      escaneo_url: p_escaneo_url,
+    })
+    return lote
+  },
+
+  lanzar_lote({ p_lote_id }) {
+    const usuario = exigir('lote:lanzar', 'lanzar lotes a producción')
+    const lote = buscarLote(p_lote_id)
+    if (lote.estado !== 'programado' || lote.fase_actual != null) {
+      throw new ErrorRpc('Solo se puede lanzar un lote programado que espera en la estantería.')
+    }
+
+    const primera = nombresFases()[0]
+    Object.assign(lote, { fase_actual: primera, puesto: null })
+    registrarFase(lote.id, primera, usuario.id)
+    return lote
+  },
+
+  avanzar_fase({ p_lote_id }) {
+    const usuario = exigir('lote:avanzar_fase', 'avanzar fases')
+    const lote = buscarLote(p_lote_id)
+    if (lote.fase_actual == null || lote.estado === 'finalizada') throw new ErrorRpc('El lote no está en producción.')
+
+    const fases = nombresFases()
+    const siguiente = fases[fases.indexOf(lote.fase_actual) + 1]
+
+    if (!siguiente) {
+      Object.assign(lote, { estado: 'finalizada', fecha_completado: new Date().toISOString() })
+    } else {
+      lote.fase_actual = siguiente
+      registrarFase(lote.id, siguiente, usuario.id)
+    }
+    return lote
+  },
+
+  previsualizar_deshacer_fase({ p_lote_id }) {
+    exigir('lote:deshacer_fase', 'deshacer fases')
+    const lote = buscarLote(p_lote_id)
+
+    if (lote.fase_actual == null) throw new ErrorRpc('El lote no está en producción.')
+    if (lote.archivado) throw new ErrorRpc('El lote está archivado.')
+
+    if (lote.estado === 'finalizada') {
+      return { accion: 'reabrir', fase_actual: null, fase_destino: lote.fase_actual, puesto: null }
+    }
+
+    const historial = historialDe(lote.id)
+    const anterior = historial[historial.length - 2]
+    if (anterior) {
+      return { accion: 'fase_anterior', fase_actual: lote.fase_actual, fase_destino: anterior.fase, puesto: null }
+    }
+
+    const puesto = primerPuestoLibre()
+    if (puesto == null) throw new ErrorRpc('No hay puestos libres en la estantería para devolver el lote.')
+    return { accion: 'sacar_de_produccion', fase_actual: lote.fase_actual, fase_destino: null, puesto }
+  },
+
+  deshacer_fase(parametros) {
+    const plan = funciones.previsualizar_deshacer_fase(parametros)
+    const lote = buscarLote(parametros.p_lote_id)
+
+    if (plan.accion === 'reabrir') {
+      Object.assign(lote, { estado: 'programado', fecha_completado: null })
+    } else if (plan.accion === 'fase_anterior') {
+      const ultima = historialDe(lote.id).at(-1)
+      reemplazarTabla('lote_fases_historial', tabla('lote_fases_historial').filter((h) => h !== ultima))
+      lote.fase_actual = plan.fase_destino
+    } else {
+      reemplazarTabla('lote_fases_historial', tabla('lote_fases_historial').filter((h) => h.lote_id !== lote.id))
+      Object.assign(lote, { fase_actual: null, puesto: plan.puesto })
+    }
+    return plan
+  },
+
+  archivar_lote({ p_lote_id }) {
+    exigir('lote:archivar', 'archivar lotes')
+    const lote = buscarLote(p_lote_id)
+    if (lote.estado !== 'finalizada') throw new ErrorRpc('Solo se pueden archivar lotes finalizados.')
+    lote.archivado = true
+    return lote
+  },
+}
+
+export const ejecutarRpc = (nombre, parametros = {}) => {
+  const funcion = funciones[nombre]
+  if (!funcion) {
+    return { data: null, error: { message: `Función no disponible en modo local: ${nombre}`, code: 'PGRST202' } }
+  }
+  try {
+    const data = funcion(parametros ?? {})
+    guardar()
+    return { data: copia(data), error: null }
+  } catch (err) {
+    return { data: null, error: { message: err.message, code: err.code } }
+  }
+}

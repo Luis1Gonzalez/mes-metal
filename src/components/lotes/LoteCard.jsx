@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Trash2, UserPlus, CheckCircle2, FileText, PlayCircle, ArrowRightCircle, History, Archive, FileDown } from 'lucide-react'
+import { Pencil, Check, X, Trash2, UserPlus, CheckCircle2, FileText, PlayCircle, ArrowRightCircle, History, Archive, FileDown } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { puede, esProgramadorDelLote } from '../../config/permisos'
+import { puede, esProgramadorDelLote, puedeEditarCodigoLote } from '../../config/permisos'
+import { useFases } from '../../context/fasesContexto'
 import { generarInformeLotePdf } from '../../utils/generarInformeLotePdf'
-import { FASES_PRODUCCION } from '../../config/fasesProduccion'
 import LoteFasesModal from './LoteFasesModal'
 
-const obtenerEstadoVisual = (lote) => {
+const obtenerEstadoVisual = (lote, nombresFases) => {
   if (lote.estado === 'pendiente') {
     return { label: 'Pendiente', dot: 'bg-red-500', color: 'text-red-400 bg-red-500/10 border-red-500/20' }
   }
@@ -23,25 +23,29 @@ const obtenerEstadoVisual = (lote) => {
     return { label: 'Programado', dot: 'bg-orange-400', color: 'text-orange-400 bg-orange-500/10 border-orange-500/20' }
   }
 
-  const indiceMontaje = FASES_PRODUCCION.indexOf('Montaje')
-  const indiceFaseActual = FASES_PRODUCCION.indexOf(lote.fase_actual)
+  const indiceAlmacen = nombresFases.indexOf('Almacén')
+  const indiceFaseActual = nombresFases.indexOf(lote.fase_actual)
 
-  if (indiceFaseActual > indiceMontaje) {
+  if (indiceAlmacen !== -1 && indiceFaseActual >= indiceAlmacen) {
     return { label: 'En almacén', dot: 'bg-teal-400', color: 'text-teal-400 bg-teal-500/10 border-teal-500/20' }
   }
 
   return { label: 'En producción', dot: 'bg-purple-400', color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' }
 }
 
-const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduccion, onAvanzarFase, onArchivar }) => {
+const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduccion, onAvanzarFase, onArchivar, onEditarCodigo }) => {
   const { user, profile } = useAuth()
+  const fases = useFases()
+  const [editandoCodigo, setEditandoCodigo] = useState(false)
+  const [codigoEditado, setCodigoEditado] = useState(lote.codigo)
+  const [guardandoCodigo, setGuardandoCodigo] = useState(false)
   const [lanzando, setLanzando] = useState(false)
   const [avanzando, setAvanzando] = useState(false)
   const [archivando, setArchivando] = useState(false)
   const [generandoInforme, setGenerandoInforme] = useState(false)
   const [mostrarFases, setMostrarFases] = useState(false)
 
-  const estado = obtenerEstadoVisual(lote)
+  const estado = obtenerEstadoVisual(lote, fases.nombres)
   const rol = profile?.role
   const esMio = esProgramadorDelLote(lote, user?.id)
   const puedeAvanzarFase = puede(rol, 'lote:avanzar_fase')
@@ -50,7 +54,21 @@ const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduc
   const enProduccion = lote.fase_actual != null && lote.estado !== 'finalizada'
   const tieneHistorialDeFases = lote.fase_actual != null || lote.estado === 'finalizada'
 
-  const textoFaseActual = lote.estado === 'finalizada' ? 'Terminada' : lote.fase_actual
+  const textoFaseActual = lote.estado === 'finalizada' ? 'Terminada' : fases.nombreVisible(lote.fase_actual)
+  const puedeEditarCodigo = puedeEditarCodigoLote(rol, lote, user?.id)
+
+  const handleGuardarCodigo = async (e) => {
+    e.preventDefault()
+    const nuevo = codigoEditado.trim()
+    if (!nuevo || nuevo === lote.codigo) {
+      setEditandoCodigo(false)
+      return
+    }
+    setGuardandoCodigo(true)
+    const hecho = await onEditarCodigo(lote, nuevo)
+    setGuardandoCodigo(false)
+    if (hecho) setEditandoCodigo(false)
+  }
 
   const handleVerEscaneo = () => {
     window.open(lote.escaneo_url, '_blank', 'noopener,noreferrer')
@@ -77,7 +95,7 @@ const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduc
     setArchivando(true)
 
     try {
-      await generarInformeLotePdf(lote)
+      await generarInformeLotePdf(lote, fases)
     } catch (err) {
       alert(`No se pudo generar el informe, el lote no se archivó: ${err.message}`)
       setArchivando(false)
@@ -91,7 +109,7 @@ const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduc
   const handleDescargarInforme = async () => {
     setGenerandoInforme(true)
     try {
-      await generarInformeLotePdf(lote)
+      await generarInformeLotePdf(lote, fases)
     } catch (err) {
       alert(`No se pudo generar el informe: ${err.message}`)
     } finally {
@@ -102,8 +120,40 @@ const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduc
   return (
     <>
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <div className="flex items-start justify-between mb-3">
-          <p className="text-sm font-semibold text-white">{lote.codigo}</p>
+        <div className="flex items-start justify-between gap-2 mb-3">
+          {editandoCodigo ? (
+            <form onSubmit={handleGuardarCodigo} className="flex items-center gap-1 min-w-0">
+              <input
+                autoFocus
+                value={codigoEditado}
+                onChange={(e) => setCodigoEditado(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && setEditandoCodigo(false)}
+                className="min-w-0 w-40 bg-slate-950 border border-slate-700 text-sm text-white rounded-md px-2 py-0.5 focus:outline-none focus:border-slate-500"
+              />
+              <button type="submit" disabled={guardandoCodigo} title="Guardar" className="p-1 text-emerald-400 hover:text-emerald-300 disabled:opacity-50">
+                <Check className="w-4 h-4" />
+              </button>
+              <button type="button" onClick={() => setEditandoCodigo(false)} title="Cancelar" className="p-1 text-slate-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </form>
+          ) : (
+            <div className="flex items-center gap-1.5 min-w-0">
+              <p className="text-sm font-semibold text-white truncate">{lote.codigo}</p>
+              {puedeEditarCodigo && (
+                <button
+                  onClick={() => {
+                    setCodigoEditado(lote.codigo)
+                    setEditandoCodigo(true)
+                  }}
+                  title="Editar código"
+                  className="p-0.5 text-slate-500 hover:text-slate-200 transition-colors"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
           <span className={`flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border ${estado.color}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${estado.dot}`} />
             {estado.label}

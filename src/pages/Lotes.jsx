@@ -4,7 +4,7 @@ import { ArrowLeft, LogOut, Plus, Loader2, Archive, ArrowLeftCircle } from 'luci
 import { useAuth } from '../context/AuthContext'
 import { puede } from '../config/permisos'
 import { supabase } from '../lib/supabaseClient'
-import { FASES_PRODUCCION } from '../config/fasesProduccion'
+import { useFases } from '../context/fasesContexto'
 import LoteCard from '../components/lotes/LoteCard'
 import LoteForm from '../components/lotes/LoteForm'
 import FinalizarLoteModal from '../components/lotes/FinalizarLoteModal'
@@ -16,6 +16,7 @@ const mapLote = (row) => ({
   id: row.id,
   codigo: row.codigo,
   estado: row.estado,
+  creado_por: row.creado_por,
   creador_nombre: row.creador?.nombre ?? 'Desconocido',
   programador_id: row.programador_id,
   programador_nombre: row.programador?.nombre ?? null,
@@ -49,7 +50,8 @@ const subirEscaneo = async (archivo) => {
 
 const Lotes = () => {
   const navigate = useNavigate()
-  const { logout, user, profile } = useAuth()
+  const { logout, profile } = useAuth()
+  const { nombres: nombresFases, nombreVisible } = useFases()
 
   const [lotes, setLotes] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -116,8 +118,20 @@ const Lotes = () => {
     navigate('/login')
   }
 
-  // Busca los lotes de hoy (incluidos archivados) y devuelve el siguiente código libre
-  const obtenerSiguienteCodigo = async () => {
+  // Todos los cambios de estado los hace el servidor (funciones RPC), que
+  // comprueba rol, dueño y estado. Aquí solo se llama y se recarga.
+  const ejecutar = async (funcion, parametros, mensajeError) => {
+    const { data, error } = await supabase.rpc(funcion, parametros)
+    if (error) {
+      alert(`${mensajeError}: ${error.message}`)
+      return null
+    }
+    await cargarLotes(vistaArchivados)
+    return data ?? true
+  }
+
+  // Código previsto para el formulario (el definitivo lo asigna el servidor al crear)
+  const obtenerCodigoPrevisto = async () => {
     const ahora = new Date()
     const { data, error } = await supabase
       .from('lotes')
@@ -129,70 +143,31 @@ const Lotes = () => {
   }
 
   const handleCrearLote = async () => {
-    let codigo
-    try {
-      codigo = await obtenerSiguienteCodigo()
-    } catch (err) {
-      alert(`No se pudo generar el código del lote: ${err.message}`)
-      return
-    }
-
-    const { error } = await supabase
-      .from('lotes')
-      .insert({
-        codigo,
-        estado: 'pendiente',
-        creado_por: user.id,
-      })
-
-    if (error) {
-      alert(`No se pudo crear el lote: ${error.message}`)
-      return
-    }
-
-    setMostrarFormulario(false)
-    await cargarLotes(vistaArchivados)
+    const creado = await ejecutar('crear_lote', undefined, 'No se pudo crear el lote')
+    if (creado) setMostrarFormulario(false)
   }
 
-  const handleAutoasignar = async (id) => {
-    const { error } = await supabase
-      .from('lotes')
-      .update({
-        programador_id: user.id,
-        estado: 'programando',
-        fecha_inicio_programacion: new Date().toISOString(),
-      })
-      .eq('id', id)
+  const handleEditarCodigo = (lote, codigo) =>
+    ejecutar('editar_codigo_lote', { p_lote_id: lote.id, p_codigo: codigo }, 'No se pudo cambiar el código')
 
-    if (error) {
-      alert(`No se pudo asignar el lote: ${error.message}`)
-      return
-    }
-
-    await cargarLotes(vistaArchivados)
-  }
+  const handleAutoasignar = (id) =>
+    ejecutar('tomar_lote', { p_lote_id: id }, 'No se pudo asignar el lote')
 
   const handleConfirmarFinalizacion = async ({ puesto, archivoEscaneo }) => {
+    let escaneoUrl
     try {
-      const escaneoUrl = await subirEscaneo(archivoEscaneo)
-
-      const { error } = await supabase
-        .from('lotes')
-        .update({
-          estado: 'programado',
-          fecha_finalizacion: new Date().toISOString(),
-          puesto,
-          escaneo_url: escaneoUrl,
-        })
-        .eq('id', loteAFinalizar.id)
-
-      if (error) throw error
-
-      setLoteAFinalizar(null)
-      await cargarLotes(vistaArchivados)
+      escaneoUrl = await subirEscaneo(archivoEscaneo)
     } catch (err) {
-      alert(`No se pudo finalizar el lote: ${err.message}`)
+      alert(`No se pudo subir el escaneo: ${err.message}`)
+      return
     }
+
+    const hecho = await ejecutar(
+      'finalizar_programacion',
+      { p_lote_id: loteAFinalizar.id, p_puesto: puesto, p_escaneo_url: escaneoUrl },
+      'No se pudo finalizar el lote'
+    )
+    if (hecho) setLoteAFinalizar(null)
   }
 
   const handleLanzarProduccion = async (lote) => {
@@ -201,103 +176,25 @@ const Lotes = () => {
     )
     if (!confirmado) return
 
-    const primeraFase = FASES_PRODUCCION[0]
-
-    const { error: errorUpdate } = await supabase
-      .from('lotes')
-      .update({ fase_actual: primeraFase, puesto: null })
-      .eq('id', lote.id)
-
-    if (errorUpdate) {
-      alert(`No se pudo lanzar el lote: ${errorUpdate.message}`)
-      return
-    }
-
-    const { error: errorHistorial } = await supabase
-      .from('lote_fases_historial')
-      .insert({
-        lote_id: lote.id,
-        fase: primeraFase,
-        cambiado_por: user.id,
-      })
-
-    if (errorHistorial) {
-      alert(`El lote se lanzó, pero no se pudo registrar en el historial: ${errorHistorial.message}`)
-    }
-
-    await cargarLotes(vistaArchivados)
+    await ejecutar('lanzar_lote', { p_lote_id: lote.id }, 'No se pudo lanzar el lote')
   }
 
   const handleAvanzarFase = async (lote) => {
-    const indiceActual = FASES_PRODUCCION.indexOf(lote.fase_actual)
-    const siguienteFase = FASES_PRODUCCION[indiceActual + 1]
-
-    if (!siguienteFase) {
-      const confirmado = window.confirm(
-        `¿Confirmas que el lote ${lote.codigo} completó "${lote.fase_actual}" y finaliza todo el proceso?`
-      )
-      if (!confirmado) return
-
-      const { error } = await supabase
-        .from('lotes')
-        .update({
-          estado: 'finalizada',
-          fecha_completado: new Date().toISOString(),
-        })
-        .eq('id', lote.id)
-
-      if (error) {
-        alert(`No se pudo finalizar el lote: ${error.message}`)
-        return
-      }
-
-      await cargarLotes(vistaArchivados)
-      return
-    }
+    const indiceActual = nombresFases.indexOf(lote.fase_actual)
+    const siguienteFase = nombresFases[indiceActual + 1]
 
     const confirmado = window.confirm(
-      `¿Marcar "${lote.fase_actual}" como finalizada? El lote pasará a la fase "${siguienteFase}".`
+      siguienteFase
+        ? `¿Marcar "${nombreVisible(lote.fase_actual)}" como finalizada? El lote pasará a la fase "${nombreVisible(siguienteFase)}".`
+        : `¿Confirmas que el lote ${lote.codigo} completó "${nombreVisible(lote.fase_actual)}" y finaliza todo el proceso?`
     )
     if (!confirmado) return
 
-    const { error: errorUpdate } = await supabase
-      .from('lotes')
-      .update({ fase_actual: siguienteFase })
-      .eq('id', lote.id)
-
-    if (errorUpdate) {
-      alert(`No se pudo avanzar la fase: ${errorUpdate.message}`)
-      return
-    }
-
-    const { error: errorHistorial } = await supabase
-      .from('lote_fases_historial')
-      .insert({
-        lote_id: lote.id,
-        fase: siguienteFase,
-        cambiado_por: user.id,
-      })
-
-    if (errorHistorial) {
-      alert(`La fase avanzó, pero no se pudo registrar en el historial: ${errorHistorial.message}`)
-    }
-
-    await cargarLotes(vistaArchivados)
+    await ejecutar('avanzar_fase', { p_lote_id: lote.id }, 'No se pudo avanzar la fase')
   }
 
-  const handleArchivar = async (id) => {
-    const { error } = await supabase
-      .from('lotes')
-      .update({ archivado: true })
-      .eq('id', id)
-
-    if (error) {
-      alert(`No se pudo archivar el lote: ${error.message}`)
-      return
-    }
-
-    await cargarLotes(vistaArchivados)
-  }
+  const handleArchivar = (id) =>
+    ejecutar('archivar_lote', { p_lote_id: id }, 'No se pudo archivar el lote')
 
   const handleEliminar = async (id) => {
     const confirmado = window.confirm(
@@ -354,7 +251,7 @@ const Lotes = () => {
       <main className="max-w-6xl mx-auto px-6 py-8">
         {mostrarFormulario ? (
           <LoteForm
-            obtenerCodigoPropuesto={obtenerSiguienteCodigo}
+            obtenerCodigoPropuesto={obtenerCodigoPrevisto}
             onSubmit={handleCrearLote}
             onCancel={() => setMostrarFormulario(false)}
           />
@@ -428,6 +325,7 @@ const Lotes = () => {
                     onLanzarProduccion={handleLanzarProduccion}
                     onAvanzarFase={handleAvanzarFase}
                     onArchivar={handleArchivar}
+                    onEditarCodigo={handleEditarCodigo}
                   />
                 ))}
               </div>

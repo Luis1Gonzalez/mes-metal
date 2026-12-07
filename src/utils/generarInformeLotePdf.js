@@ -1,7 +1,6 @@
 import jsPDF from 'jspdf'
 import { supabase } from '../lib/supabaseClient'
 import { calcularFasesConEstado } from './calcularFasesConEstado'
-import { obtenerNombreFaseVisible } from '../config/fasesProduccion'
 
 const formatFechaHora = (fecha) => {
   if (!fecha) return '—'
@@ -14,7 +13,8 @@ const formatFechaHora = (fecha) => {
   })
 }
 
-export const generarInformeLotePdf = async (lote) => {
+// catalogoFases: { nombres, nombreVisible } de useFases()
+export const generarInformeLotePdf = async (lote, catalogoFases) => {
   const { data: historial, error } = await supabase
     .from('lote_fases_historial')
     .select('fase, fecha_cambio, cambiado:profiles!cambiado_por(nombre)')
@@ -23,7 +23,7 @@ export const generarInformeLotePdf = async (lote) => {
 
   if (error) throw error
 
-  const fases = calcularFasesConEstado(lote, historial ?? [])
+  const fases = calcularFasesConEstado(lote, historial ?? [], catalogoFases.nombres)
 
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
 
@@ -49,7 +49,7 @@ export const generarInformeLotePdf = async (lote) => {
     doc.text('El lote no llegó a entrar en producción.', 15, y)
   } else {
     fasesAlcanzadas.forEach((f) => {
-      doc.text(obtenerNombreFaseVisible(f.fase), 15, y)
+      doc.text(catalogoFases.nombreVisible(f.fase), 15, y)
       doc.text(`Inicio: ${formatFechaHora(f.fechaInicio)}`, 50, y)
       doc.text(`Fin: ${formatFechaHora(f.fechaFin)}`, 105, y)
       doc.text(`${f.cambiadoPor ?? '—'}${f.duracion ? ' · ' + f.duracion : ''}`, 150, y)

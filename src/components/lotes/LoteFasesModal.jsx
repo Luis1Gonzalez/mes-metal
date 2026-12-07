@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { X, CheckCircle2, Circle, Loader2 } from 'lucide-react'
 import { supabase } from '../../lib/supabaseClient'
 import { calcularFasesConEstado } from '../../utils/calcularFasesConEstado'
+import { useFases } from '../../context/fasesContexto'
 
 const formatFechaHora = (fecha) => {
   if (!fecha) return null
@@ -15,6 +16,7 @@ const formatFechaHora = (fecha) => {
 }
 
 const LoteFasesModal = ({ lote, onClose }) => {
+  const { nombres, nombreVisible } = useFases()
   const [historial, setHistorial] = useState([])
   const [cargando, setCargando] = useState(true)
 
@@ -38,7 +40,7 @@ const LoteFasesModal = ({ lote, onClose }) => {
     cargarHistorial()
   }, [lote.id])
 
-  const fasesConEstado = calcularFasesConEstado(lote, historial)
+  const fasesConEstado = calcularFasesConEstado(lote, historial, nombres)
 
   return (
     <div
@@ -86,7 +88,7 @@ const LoteFasesModal = ({ lote, onClose }) => {
                             : 'text-slate-600'
                       }`}
                     >
-                      {f.fase}
+                      {nombreVisible(f.fase)}
                       {f.estado === 'actual' && (
                         <span className="ml-2 text-xs font-normal text-purple-400">(en curso)</span>
                       )}

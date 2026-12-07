@@ -1,10 +1,16 @@
 // Datos de ejemplo con los que arranca la demo (y el desarrollo en local).
 // Las fechas se calculan respecto al momento de crearlos, para que la demo
 // siempre parezca "viva".
-import { FASES_PRODUCCION } from '../../config/fasesProduccion'
 import { siguienteCodigoLote } from '../../utils/codigoLote'
 
 export const PASSWORD_DEMO = 'demo1234'
+
+// Igual que la tabla fases_produccion de supabase/migrations
+const FASES = [
+  ['Pendiente', 'Lanzado a producción'], ['Devanado'], ['Punzonado'], ['Plegado'], ['Pegamento'],
+  ['Soldadura'], ['Pintura'], ['Montaje'], ['Verificación'], ['Almacén'], ['Despacho'],
+].map(([nombre, nombre_visible = null], i) => ({ nombre, orden: i + 1, nombre_visible }))
+const NOMBRES_FASES = FASES.map((f) => f.nombre)
 
 export const USUARIOS_DEMO = [
   { id: 'u-programador-1', email: 'programador@demo.local', nombre: 'Laura Martín', role: 'programador', descripcion: 'Se asigna lotes, los programa y los deja en estantería.' },
@@ -28,9 +34,9 @@ const id = (prefijo) => `${prefijo}-${String(++contador).padStart(4, '0')}`
 
 // Genera el historial de fases de un lote hasta la fase indicada (incluida)
 const historialHasta = (loteId, faseFinal, inicioHorasAtras, usuario = 'u-jefe-turno') => {
-  const hasta = FASES_PRODUCCION.indexOf(faseFinal)
+  const hasta = NOMBRES_FASES.indexOf(faseFinal)
   const paso = inicioHorasAtras / (hasta + 1.5)
-  return FASES_PRODUCCION.slice(0, hasta + 1).map((fase, i) => ({
+  return NOMBRES_FASES.slice(0, hasta + 1).map((fase, i) => ({
     id: id('hist'),
     lote_id: loteId,
     fase,
@@ -247,6 +253,7 @@ export const crearDatosEjemplo = () => {
 
   return {
     profiles: USUARIOS_DEMO.map(({ id, nombre, role }) => ({ id, nombre, role })),
+    fases_produccion: FASES,
     lotes,
     lote_fases_historial: historial,
     incidencias,

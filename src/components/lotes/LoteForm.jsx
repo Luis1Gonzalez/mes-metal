@@ -21,7 +21,7 @@ const LoteForm = ({ obtenerCodigoPropuesto, onSubmit, onCancel }) => {
   return (
     <form onSubmit={handleSubmit} className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
       <div>
-        <p className="block text-sm font-medium text-slate-300 mb-1.5">Código del lote</p>
+        <p className="block text-sm font-medium text-slate-300 mb-1.5">Código previsto</p>
         <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 min-h-9.5">
           {codigoPropuesto ? (
             <span className="text-sm font-mono font-semibold text-white">{codigoPropuesto}</span>
@@ -30,7 +30,8 @@ const LoteForm = ({ obtenerCodigoPropuesto, onSubmit, onCancel }) => {
           )}
         </div>
         <p className="text-xs text-slate-500 mt-1.5">
-          Se genera automáticamente: LOTE + fecha de hoy (DDMMAA) + número de lote del día.
+          Lo asigna el sistema al crear el lote: LOTE + fecha de hoy (DDMMAA) + número de lote del día.
+          Si otra persona crea uno a la vez, el número puede cambiar.
         </p>
       </div>
 

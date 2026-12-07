@@ -10,6 +10,12 @@ const esperar = () => new Promise((r) => setTimeout(r, RETARDO_MS))
 
 const copiar = (v) => JSON.parse(JSON.stringify(v))
 
+// Escrituras que en Supabase la RLS no permite (se hacen con funciones RPC)
+const SOLO_POR_RPC = {
+  lotes: ['insert', 'update'],
+  lote_fases_historial: ['insert', 'update', 'delete'],
+}
+
 // Proyecta las columnas pedidas, resolviendo embeds como
 //   alias:profiles!creado_por(nombre)   o   lotes(codigo)
 const proyectar = (nombreTabla, fila, columnas) => {
@@ -132,6 +138,19 @@ class Consulta {
   }
 
   ejecutar() {
+    // Igual que la RLS de Supabase: estas escrituras solo se hacen por RPC.
+    // Insert falla; update/delete no afectan a ninguna fila (como PostgREST).
+    const bloqueadas = SOLO_POR_RPC[this.nombreTabla] ?? []
+    if (bloqueadas.includes(this.operacion)) {
+      if (this.operacion === 'insert') {
+        return {
+          data: null,
+          error: { message: `new row violates row-level security policy for table "${this.nombreTabla}"`, code: '42501' },
+        }
+      }
+      return { data: this.devolverFilas ? [] : null, error: null }
+    }
+
     const filas = tabla(this.nombreTabla)
     let afectadas
 

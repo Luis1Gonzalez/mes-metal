@@ -3,8 +3,8 @@ import { crearDatosEjemplo } from './datosEjemplo'
 import { borrarTodosLosArchivos } from './archivos'
 
 // Cambiar la versión cuando cambien los datos de ejemplo, para que se recarguen
-const CLAVE = 'pp-demo-db-v8'
-const CLAVES_ANTIGUAS = ['pp-demo-db-v1', 'pp-demo-db-v2', 'pp-demo-db-v3', 'pp-demo-db-v4', 'pp-demo-db-v5', 'pp-demo-db-v6', 'pp-demo-db-v7']
+const CLAVE = 'pp-demo-db-v9'
+const CLAVES_ANTIGUAS = ['pp-demo-db-v1', 'pp-demo-db-v2', 'pp-demo-db-v3', 'pp-demo-db-v4', 'pp-demo-db-v5', 'pp-demo-db-v6', 'pp-demo-db-v7', 'pp-demo-db-v8']
 
 let tablas = null
 
@@ -53,6 +53,21 @@ export const RELACIONES = {
   torreta_posiciones: { herramientas: 'herramienta_id' },
 }
 
+// No se puede borrar una fila de la clave si otra la apunta (FK on delete restrict)
+export const RESTRINGIR_BORRADO = {
+  ingenieros: [['incidencias', 'dibujado_por_id'], ['incidencias', 'responsable_id']],
+}
+
+// Valores únicos sin distinguir mayúsculas ni espacios (índices únicos)
+export const UNICOS = {
+  ingenieros: ['nombre'],
+}
+
+// Columnas que un update no puede cambiar (triggers de la base de datos)
+export const INMUTABLES = {
+  incidencias: ['reportado_por', 'created_at'],
+}
+
 // Al borrar una fila de la clave, estas columnas que la apuntan pasan a null
 export const PONER_A_NULL = {
   herramientas: [['torreta_posiciones', 'herramienta_id']],
@@ -84,6 +99,8 @@ export const valoresPorDefecto = (nombreTabla) => {
       return { ...comunes, fecha_cambio: ahora }
     case 'incidencias':
       return { ...comunes, piezas_afectadas: [], imagenes_urls: [] }
+    case 'ingenieros':
+      return { ...comunes, activo: true }
     case 'chapas_retales': {
       const max = tabla('chapas_retales').reduce((m, r) => {
         const n = Number(String(r.codigo ?? '').replace(/\D/g, ''))

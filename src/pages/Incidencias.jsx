@@ -1,20 +1,33 @@
-import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect, useCallback } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, LogOut, Plus, Loader2, Download } from 'lucide-react'
 import { useAuth } from '../context/authContexto'
+import { puede } from '../config/permisos'
 import { supabase } from '../lib/supabaseClient'
 import IncidenciasList from '../components/incidencias/IncidenciasList'
 import IncidenciaFilters from '../components/incidencias/IncidenciaFilters'
 import IncidenciaForm from '../components/incidencias/IncidenciaForm'
 import IncidenciaModal from '../components/incidencias/IncidenciaModal'
+import IngenierosModal from '../components/incidencias/IngenierosModal'
+
+const SELECT_INCIDENCIAS = `
+  *,
+  lotes(codigo),
+  reportado:profiles!reportado_por(nombre),
+  dibujado:ingenieros!dibujado_por_id(nombre),
+  responsable:ingenieros!responsable_id(nombre)
+`
 
 const mapIncidencia = (row) => ({
   id: row.id,
+  lote_id: row.lote_id,
   lote_codigo: row.lotes?.codigo ?? 'Sin lote asignado',
   fecha_reporte: row.fecha_reporte,
   reportado_por: row.reportado?.nombre ?? 'Sin usuario vinculado',
-  dibujado: row.dibujado_por,
-  responsable: row.responsable,
+  dibujado_por_id: row.dibujado_por_id,
+  responsable_id: row.responsable_id,
+  dibujado: row.dibujado?.nombre ?? '—',
+  responsable: row.responsable?.nombre ?? '—',
   tiempo_resolucion_minutos: row.tiempo_resolucion_minutos,
   descripcion: row.descripcion,
   piezas_afectadas: row.piezas_afectadas ?? [],
@@ -87,7 +100,9 @@ const exportarCSV = (incidencias) => {
 
 const Incidencias = () => {
   const navigate = useNavigate()
-  const { logout, user } = useAuth()
+  const { logout, profile, user } = useAuth()
+  const [parametros, setParametros] = useSearchParams()
+  const puedeGestionarIngenieros = puede(profile?.role, 'incidencia:gestionar_ingenieros')
 
   const [incidencias, setIncidencias] = useState([])
   const [lotes, setLotes] = useState([])
@@ -95,46 +110,55 @@ const Incidencias = () => {
   const [error, setError] = useState(null)
   const [guardando, setGuardando] = useState(false)
 
-  const [mostrarFormulario, setMostrarFormulario] = useState(false)
+  // null | { modo: 'nuevo', loteId } | { modo: 'editar', incidencia }
+  const [formulario, setFormulario] = useState(null)
+  const [ingenieros, setIngenieros] = useState([])
+  const [mostrarIngenieros, setMostrarIngenieros] = useState(false)
   const [filtroMes, setFiltroMes] = useState('todos')
   const [filtroDibujado, setFiltroDibujado] = useState('todos')
   const [incidenciaSeleccionada, setIncidenciaSeleccionada] = useState(null)
 
-  const cargarIncidencias = async () => {
-    setCargando(true)
+  const cargarIncidencias = useCallback(async () => {
     setError(null)
-
     const { data, error } = await supabase
       .from('incidencias')
-      .select('*, lotes(codigo), reportado:profiles!reportado_por(nombre)')
+      .select(SELECT_INCIDENCIAS)
       .order('fecha_reporte', { ascending: false })
+      .order('created_at', { ascending: false })
 
-    if (error) {
-      setError(error.message)
-    } else {
-      setIncidencias(data.map(mapIncidencia))
-    }
-
+    if (error) setError(error.message)
+    else setIncidencias(data.map(mapIncidencia))
     setCargando(false)
-  }
+    return error ? [] : data.map(mapIncidencia)
+  }, [])
 
-  const cargarLotes = async () => {
-    const { data, error } = await supabase
-      .from('lotes')
-      .select('id, codigo')
-      .order('codigo')
+  const cargarLotes = useCallback(async () => {
+    const { data, error } = await supabase.from('lotes').select('id, codigo').order('created_at', { ascending: false })
+    if (!error) setLotes(data)
+  }, [])
 
-    if (!error) {
-      setLotes(data)
-    }
-  }
+  const cargarIngenieros = useCallback(async () => {
+    const { data, error } = await supabase.from('ingenieros').select('id, nombre, activo').order('nombre')
+    if (!error) setIngenieros(data)
+  }, [])
 
   useEffect(() => {
     const cargarDatosIniciales = async () => {
-      await Promise.all([cargarIncidencias(), cargarLotes()])
+      const [lista] = await Promise.all([cargarIncidencias(), cargarLotes(), cargarIngenieros()])
+
+      // Enlaces desde el tablero de lotes:
+      //   ?nueva=<loteId>   abre el formulario con ese lote ya elegido
+      //   ?ver=<id>         abre esa incidencia
+      const nueva = parametros.get('nueva')
+      const ver = parametros.get('ver')
+      if (nueva) setFormulario({ modo: 'nuevo', loteId: nueva })
+      if (ver) setIncidenciaSeleccionada(lista.find((i) => i.id === ver) ?? null)
+      if (nueva || ver) setParametros({}, { replace: true })
     }
 
     cargarDatosIniciales()
+    // Solo al entrar en la página
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const handleLogout = async () => {
@@ -142,23 +166,20 @@ const Incidencias = () => {
     navigate('/login')
   }
 
-  const handleAgregarIncidencia = async ({ imagenes, ...datosIncidencia }) => {
+  // Crear o editar: se suben primero las imágenes nuevas y se guardan junto a las que se conservan
+  const handleGuardarIncidencia = async ({ datos, imagenesExistentes, archivosNuevos }) => {
     setGuardando(true)
-
     try {
-      const imagenesUrls = await Promise.all(imagenes.map(subirImagen))
+      const nuevasUrls = await Promise.all(archivosNuevos.map(subirImagen))
+      const fila = { ...datos, imagenes_urls: [...imagenesExistentes, ...nuevasUrls] }
 
-      const { error } = await supabase
-        .from('incidencias')
-        .insert({
-          ...datosIncidencia,
-          reportado_por: user.id,
-          imagenes_urls: imagenesUrls,
-        })
+      const { error } =
+        formulario.modo === 'editar'
+          ? await supabase.from('incidencias').update(fila).eq('id', formulario.incidencia.id)
+          : await supabase.from('incidencias').insert({ ...fila, reportado_por: user.id })
 
       if (error) throw error
-
-      setMostrarFormulario(false)
+      setFormulario(null)
       await cargarIncidencias()
     } catch (err) {
       alert(`No se pudo guardar la incidencia: ${err.message}`)
@@ -166,6 +187,13 @@ const Incidencias = () => {
       setGuardando(false)
     }
   }
+
+  const handleEditar = (incidencia) => {
+    setIncidenciaSeleccionada(null)
+    setFormulario({ modo: 'editar', incidencia })
+  }
+
+  const handleVerLote = (incidencia) => navigate(`/lotes?lote=${incidencia.lote_id}`)
 
   const handleEliminarIncidencia = async (id) => {
     const { error } = await supabase
@@ -208,11 +236,16 @@ const Incidencias = () => {
       </header>
 
       <main className="max-w-6xl mx-auto px-6 py-8 print:hidden">
-        {mostrarFormulario ? (
+        {formulario ? (
           <IncidenciaForm
+            key={formulario.modo === 'editar' ? formulario.incidencia.id : `nueva-${formulario.loteId ?? ''}`}
             lotes={lotes}
-            onSubmit={handleAgregarIncidencia}
-            onCancel={() => setMostrarFormulario(false)}
+            ingenieros={ingenieros}
+            incidenciaInicial={formulario.modo === 'editar' ? formulario.incidencia : null}
+            loteInicial={formulario.loteId ?? null}
+            onGestionarIngenieros={puedeGestionarIngenieros ? () => setMostrarIngenieros(true) : null}
+            onSubmit={handleGuardarIncidencia}
+            onCancel={() => setFormulario(null)}
           />
         ) : (
           <>
@@ -236,7 +269,7 @@ const Incidencias = () => {
                 </button>
 
                 <button
-                  onClick={() => setMostrarFormulario(true)}
+                  onClick={() => setFormulario({ modo: 'nuevo' })}
                   className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-500 rounded-lg transition-colors"
                 >
                   <Plus className="w-4 h-4" />
@@ -282,7 +315,13 @@ const Incidencias = () => {
           incidencia={incidenciaSeleccionada}
           onClose={() => setIncidenciaSeleccionada(null)}
           onDelete={handleEliminarIncidencia}
+          onEditar={handleEditar}
+          onVerLote={handleVerLote}
         />
+      )}
+
+      {mostrarIngenieros && (
+        <IngenierosModal ingenieros={ingenieros} onCambio={cargarIngenieros} onClose={() => setMostrarIngenieros(false)} />
       )}
     </div>
   )

@@ -1,7 +1,10 @@
 // Constructor de consultas compatible con la parte de supabase-js que usa la app:
 // from(t).select(cols).eq().neq().in().is().gt().gte().lt().lte().like().ilike().or().order().limit().single()
 // from(t).insert(obj | obj[]), .update(obj).eq(...), .delete().eq(...)
-import { tabla, reemplazarTabla, guardar, RELACIONES, CASCADAS, PONER_A_NULL, valoresPorDefecto } from './baseDatos'
+import {
+  tabla, reemplazarTabla, guardar, RELACIONES, CASCADAS, PONER_A_NULL, RESTRINGIR_BORRADO, UNICOS, INMUTABLES,
+  valoresPorDefecto,
+} from './baseDatos'
 import { cumple, compilarLogico, separarNivelSuperior, compararParaOrden } from './filtros'
 import { refsAUrls, urlsARefs } from './archivos'
 import { leerSesion } from './sesion'
@@ -27,14 +30,44 @@ const LECTURA_RESTRINGIDA = {
   torreta_posiciones: 'seccion:herramientas',
   chapas_stock: 'seccion:chapa',
   chapas_retales: 'seccion:chapa',
+  ingenieros: 'seccion:incidencias',
+}
+
+const rolActual = () => {
+  const sesion = leerSesion()
+  return tabla('profiles').find((p) => p.id === sesion?.user?.id)?.role
 }
 
 const puedeLeer = (nombreTabla) => {
   const accion = LECTURA_RESTRINGIDA[nombreTabla]
-  if (!accion) return true
-  const sesion = leerSesion()
-  const rol = tabla('profiles').find((p) => p.id === sesion?.user?.id)?.role
-  return puede(rol, accion)
+  return !accion || puede(rolActual(), accion)
+}
+
+// Escrituras directas restringidas por la RLS (tabla -> permiso necesario)
+const ESCRITURA_RESTRINGIDA = {
+  ingenieros: 'incidencia:gestionar_ingenieros',
+}
+
+const normalizar = (v) => String(v ?? '').trim().toLowerCase()
+
+class ErrorBD extends Error {
+  constructor(mensaje, codigo) {
+    super(mensaje)
+    this.code = codigo
+  }
+}
+
+const comprobarUnicos = (nombreTabla, filas) => {
+  for (const columna of UNICOS[nombreTabla] ?? []) {
+    const vistos = new Set()
+    for (const f of filas) {
+      const v = normalizar(f[columna])
+      if (vistos.has(v)) {
+        throw new ErrorBD(`duplicate key value violates unique constraint "${nombreTabla}_${columna}_key"`, '23505')
+      }
+      vistos.add(v)
+    }
+  }
 }
 
 const SOLO_POR_RPC = {
@@ -199,22 +232,45 @@ class Consulta {
       return { data: this.devolverFilas ? [] : null, error: null }
     }
 
+    const permisoEscritura = ESCRITURA_RESTRINGIDA[this.nombreTabla]
+    if (this.operacion !== 'select' && permisoEscritura && !puede(rolActual(), permisoEscritura)) {
+      if (this.operacion === 'insert') {
+        return {
+          data: null,
+          error: { message: `new row violates row-level security policy for table "${this.nombreTabla}"`, code: '42501' },
+        }
+      }
+      return { data: this.devolverFilas ? [] : null, error: null }
+    }
+
     const filas = tabla(this.nombreTabla)
     let afectadas
 
     if (this.operacion === 'insert') {
       const lista = Array.isArray(this.payload) ? this.payload : [this.payload]
       afectadas = lista.map((d) => ({ ...valoresPorDefecto(this.nombreTabla), ...prepararEscritura(d) }))
+      comprobarUnicos(this.nombreTabla, [...filas, ...afectadas])
       filas.push(...afectadas)
       guardar()
     } else if (this.operacion === 'update') {
       const cambios = prepararEscritura(this.payload)
+      for (const columna of INMUTABLES[this.nombreTabla] ?? []) delete cambios[columna]
       afectadas = filas.filter((f) => this.coincide(f))
+      const ids = new Set(afectadas.map((f) => f.id))
+      comprobarUnicos(this.nombreTabla, filas.map((f) => (ids.has(f.id) ? { ...f, ...cambios } : f)))
       afectadas.forEach((f) => Object.assign(f, cambios))
       guardar()
     } else if (this.operacion === 'delete') {
       afectadas = filas.filter((f) => this.coincide(f))
       const ids = new Set(afectadas.map((f) => f.id))
+      for (const [otra, fk] of RESTRINGIR_BORRADO[this.nombreTabla] ?? []) {
+        if (tabla(otra).some((f) => ids.has(f[fk]))) {
+          throw new ErrorBD(
+            `update or delete on table "${this.nombreTabla}" violates foreign key constraint on table "${otra}"`,
+            '23503'
+          )
+        }
+      }
       reemplazarTabla(this.nombreTabla, filas.filter((f) => !ids.has(f.id)))
       for (const [hija, fk] of CASCADAS[this.nombreTabla] ?? []) {
         reemplazarTabla(hija, tabla(hija).filter((f) => !ids.has(f[fk])))
@@ -271,7 +327,7 @@ class Consulta {
         try {
           return this.ejecutar()
         } catch (err) {
-          return { data: null, error: { message: err.message } }
+          return { data: null, error: { message: err.message, code: err.code } }
         }
       })
       .then(resolver, rechazar)

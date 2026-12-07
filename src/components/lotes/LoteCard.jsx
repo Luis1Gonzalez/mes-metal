@@ -1,7 +1,7 @@
 import { forwardRef, useState } from 'react'
 import {
   Pencil, Check, X, Trash2, UserPlus, Users, CheckCircle2, FileText, PlayCircle, ArrowRightCircle,
-  History, Archive, FileDown, Undo2, MessageSquare, GripVertical,
+  History, Archive, FileDown, Undo2, MessageSquare, GripVertical, AlertTriangle,
 } from 'lucide-react'
 import { useAuth } from '../../context/authContexto'
 import { puede, esProgramadorDelLote, puedeEditarCodigoLote } from '../../config/permisos'
@@ -13,6 +13,7 @@ import LoteFasesModal from './LoteFasesModal'
 import DeshacerFaseModal from './DeshacerFaseModal'
 import InvolucradosModal from './InvolucradosModal'
 import NotasLote from './NotasLote'
+import IncidenciasLoteModal from './IncidenciasLoteModal'
 
 const ESTADOS_VISUALES = {
   pendiente: { label: 'Pendiente', dot: 'bg-red-500', color: 'text-red-400 bg-red-500/10 border-red-500/20' },
@@ -58,7 +59,7 @@ const LoteCard = forwardRef(function LoteCard(
   const [avanzando, setAvanzando] = useState(false)
   const [archivando, setArchivando] = useState(false)
   const [generandoInforme, setGenerandoInforme] = useState(false)
-  const [modal, setModal] = useState(null) // 'fases' | 'deshacer' | 'involucrados'
+  const [modal, setModal] = useState(null) // 'fases' | 'deshacer' | 'involucrados' | 'incidencias'
   const [mostrarNotas, setMostrarNotas] = useState(false)
 
   const rol = profile?.role
@@ -313,6 +314,16 @@ const LoteCard = forwardRef(function LoteCard(
             </button>
           )}
 
+          {puede(rol, 'seccion:incidencias') && (
+            <button
+              onClick={() => setModal('incidencias')}
+              className={`${botonSecundario} ${lote.num_incidencias > 0 ? 'text-amber-300' : ''}`}
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              Incidencias{lote.num_incidencias > 0 && ` (${lote.num_incidencias})`}
+            </button>
+          )}
+
           {veNotas && (
             <button
               onClick={() => setMostrarNotas((v) => !v)}
@@ -339,6 +350,7 @@ const LoteCard = forwardRef(function LoteCard(
       {modal === 'deshacer' && (
         <DeshacerFaseModal lote={lote} onClose={() => setModal(null)} onConfirmar={onDeshacerFase} />
       )}
+      {modal === 'incidencias' && <IncidenciasLoteModal lote={lote} onClose={() => setModal(null)} />}
       {modal === 'involucrados' && (
         <InvolucradosModal lote={lote} onClose={() => setModal(null)} onGuardar={onGuardarInvolucrados} />
       )}

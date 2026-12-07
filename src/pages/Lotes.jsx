@@ -25,7 +25,8 @@ const SELECT_TABLERO = `
   creador:profiles!creado_por(nombre),
   programador:profiles!programador_id(nombre),
   involucrados:lote_involucrados(usuario:profiles!usuario_id(id, nombre)),
-  notas:lote_notas(id, fase, texto, created_at, editado_at, autor_id, autor:profiles!autor_id(nombre))
+  notas:lote_notas(id, fase, texto, created_at, editado_at, autor_id, autor:profiles!autor_id(nombre)),
+  incidencias(id)
 `
 
 const mapLote = (row) => ({
@@ -33,6 +34,7 @@ const mapLote = (row) => ({
   creador_nombre: row.creador?.nombre ?? 'Desconocido',
   programador_nombre: row.programador?.nombre ?? null,
   involucrados: (row.involucrados ?? []).map((i) => i.usuario).filter(Boolean),
+  num_incidencias: row.incidencias?.length ?? 0,
   notas: (row.notas ?? [])
     .map((n) => ({ ...n, autor_nombre: n.autor?.nombre ?? 'Desconocido' }))
     .sort((a, b) => a.created_at.localeCompare(b.created_at)),

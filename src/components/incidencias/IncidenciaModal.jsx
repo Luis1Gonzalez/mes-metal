@@ -1,8 +1,21 @@
 import { useState } from 'react'
-import { X, Printer, ImageOff, Trash2 } from 'lucide-react'
+import { X, Printer, ImageOff, Trash2, Pencil, FileDown, ExternalLink, Loader2 } from 'lucide-react'
+import { generarIncidenciaPdf } from '../../utils/generarIncidenciaPdf'
 
-const IncidenciaModal = ({ incidencia, onClose, onDelete }) => {
+const IncidenciaModal = ({ incidencia, onClose, onDelete, onEditar, onVerLote }) => {
   const [eliminando, setEliminando] = useState(false)
+  const [generandoPdf, setGenerandoPdf] = useState(false)
+
+  const handleDescargarPdf = async () => {
+    setGenerandoPdf(true)
+    try {
+      await generarIncidenciaPdf(incidencia)
+    } catch (err) {
+      alert(`No se pudo generar el PDF: ${err.message}`)
+    } finally {
+      setGenerandoPdf(false)
+    }
+  }
 
   const fechaFormateada = new Date(incidencia.fecha_reporte).toLocaleDateString('es-ES', {
     day: '2-digit',
@@ -38,7 +51,17 @@ const IncidenciaModal = ({ incidencia, onClose, onDelete }) => {
       >
         <div className="flex items-center justify-between p-6 border-b border-slate-800 print:hidden">
           <div>
-            <p className="text-sm text-slate-400">{incidencia.lote_codigo}</p>
+            <p className="flex items-center gap-2 text-sm text-slate-400">
+              {incidencia.lote_codigo}
+              {onVerLote && incidencia.lote_id && (
+                <button
+                  onClick={() => onVerLote(incidencia)}
+                  className="flex items-center gap-1 text-xs font-medium text-sky-400 hover:text-sky-300"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" /> Ver lote
+                </button>
+              )}
+            </p>
             <h2 className="text-xl font-bold text-white">Detalle de incidencia</h2>
           </div>
           <button
@@ -129,13 +152,32 @@ const IncidenciaModal = ({ incidencia, onClose, onDelete }) => {
             {eliminando ? 'Eliminando...' : 'Eliminar'}
           </button>
 
-          <button
-            onClick={handleImprimir}
-            className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-500 rounded-lg transition-colors"
-          >
-            <Printer className="w-4 h-4" />
-            Descargar / Imprimir PDF
-          </button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {onEditar && (
+              <button
+                onClick={() => onEditar(incidencia)}
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+              >
+                <Pencil className="w-4 h-4" />
+                Editar
+              </button>
+            )}
+            <button
+              onClick={handleImprimir}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+            >
+              <Printer className="w-4 h-4" />
+              Imprimir
+            </button>
+            <button
+              onClick={handleDescargarPdf}
+              disabled={generandoPdf}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-amber-600 hover:bg-amber-500 disabled:bg-slate-700 rounded-lg transition-colors"
+            >
+              {generandoPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
+              Descargar PDF
+            </button>
+          </div>
         </div>
       </div>
     </div>

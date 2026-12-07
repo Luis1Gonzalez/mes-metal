@@ -1,44 +1,66 @@
+import { CheckCircle2, Clock, Image as ImageIcon, PencilRuler, UserCog } from 'lucide-react'
+
+const formatearFecha = (fecha) =>
+  new Date(fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '')
+
+// Tarjeta de incidencia: lote, estado, descripción, personas y piezas
 const IncidenciaCard = ({ incidencia, onClick }) => {
-  const fechaFormateada = new Date(incidencia.fecha_reporte).toLocaleDateString('es-ES', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
+  const resuelta = incidencia.tiempo_resolucion_minutos != null
 
   return (
-    <div
+    <button
+      type="button"
       onClick={onClick}
-      className="bg-slate-900 border border-slate-800 rounded-xl p-5 cursor-pointer hover:border-slate-700 transition-colors"
+      className="w-full text-left bg-slate-900 border border-slate-800 rounded-xl p-5 hover:border-slate-600 hover:-translate-y-0.5 transition-all animar-entrada"
     >
-      <div className="mb-3">
-        <p className="text-sm font-semibold text-white">{incidencia.lote_codigo}</p>
-        <p className="text-xs text-slate-400 mt-0.5">{fechaFormateada}</p>
+      <div className="flex items-start justify-between gap-3 mb-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-white truncate">{incidencia.lote_codigo}</p>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {formatearFecha(incidencia.fecha_reporte)} · {incidencia.reportado_por}
+          </p>
+        </div>
+        <span
+          className={`shrink-0 flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full border ${
+            resuelta
+              ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+              : 'text-amber-400 bg-amber-500/10 border-amber-500/20'
+          }`}
+        >
+          {resuelta ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
+          {resuelta ? `Resuelta · ${incidencia.tiempo_resolucion_minutos} min` : 'Pendiente'}
+        </span>
       </div>
 
-      <p className="text-sm text-slate-300 mb-3">{incidencia.descripcion}</p>
+      <p className="text-sm text-slate-200 mb-4 line-clamp-3">{incidencia.descripcion}</p>
 
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400 mb-3">
-        <p><span className="text-slate-500">Reportó:</span> {incidencia.reportado_por}</p>
-        <p><span className="text-slate-500">Dibujó:</span> {incidencia.dibujado}</p>
-        <p><span className="text-slate-500">Responsable:</span> {incidencia.responsable}</p>
+      <div className="grid grid-cols-2 gap-2 text-xs text-slate-400 mb-3">
+        <p className="flex items-center gap-1.5 min-w-0" title="Dibujado por">
+          <PencilRuler className="w-3.5 h-3.5 shrink-0 text-slate-500" />
+          <span className="truncate">{incidencia.dibujado}</span>
+        </p>
+        <p className="flex items-center gap-1.5 min-w-0" title="Responsable de corregir">
+          <UserCog className="w-3.5 h-3.5 shrink-0 text-slate-500" />
+          <span className="truncate">{incidencia.responsable}</span>
+        </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {incidencia.piezas_afectadas.map((pieza) => (
-          <span
-            key={pieza}
-            className="text-xs font-mono text-slate-400 bg-slate-800 px-2 py-1 rounded"
-          >
+      <div className="flex flex-wrap items-center gap-1.5">
+        {incidencia.piezas_afectadas.slice(0, 3).map((pieza) => (
+          <span key={pieza} className="text-[11px] font-mono text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded">
             {pieza}
           </span>
         ))}
-        {incidencia.tiempo_resolucion_minutos != null && (
-          <span className="text-xs text-slate-500 ml-auto">
-            Corregido en {incidencia.tiempo_resolucion_minutos} minutos.
+        {incidencia.piezas_afectadas.length > 3 && (
+          <span className="text-[11px] text-slate-500">+{incidencia.piezas_afectadas.length - 3}</span>
+        )}
+        {incidencia.imagenes_urls.length > 0 && (
+          <span className="ml-auto flex items-center gap-1 text-[11px] text-slate-500">
+            <ImageIcon className="w-3.5 h-3.5" /> {incidencia.imagenes_urls.length}
           </span>
         )}
       </div>
-    </div>
+    </button>
   )
 }
 

@@ -128,6 +128,11 @@ export const crearDatosEjemplo = () => {
 
   const loteId = (codigo) => lotes.find((l) => l.codigo === codigo).id
 
+  // Catálogo de ingenieros (Dibujado por / Responsable)
+  const ingenieros = ['Nuria Blanco', 'Hugo Ferrer', 'Laura Martín', 'Javier Ruiz', 'Marta Gómez', 'Rubén Castillo']
+    .map((nombre) => ({ id: id('ing'), nombre, activo: nombre !== 'Rubén Castillo', created_at: haceDias(90) }))
+  const idIngeniero = (nombre) => ingenieros.find((i) => i.nombre === nombre).id
+
   const incidencias = [
     {
       lote: '26LOTE 12/15_1', dias: 50, reportado: 'u-jefe-turno', dibujado: 'Hugo Ferrer', responsable: 'Laura Martín', minutos: 45,
@@ -154,8 +159,8 @@ export const crearDatosEjemplo = () => {
     lote_id: loteId(i.lote),
     fecha_reporte: soloFecha(haceDias(i.dias)),
     reportado_por: i.reportado,
-    dibujado_por: i.dibujado,
-    responsable: i.responsable,
+    dibujado_por_id: idIngeniero(i.dibujado),
+    responsable_id: idIngeniero(i.responsable),
     tiempo_resolucion_minutos: i.minutos,
     descripcion: i.descripcion,
     piezas_afectadas: i.piezas,
@@ -282,6 +287,7 @@ export const crearDatosEjemplo = () => {
     lote_fases_historial: historial,
     lote_involucrados,
     lote_notas,
+    ingenieros,
     incidencias,
     piezas_estandar,
     herramientas,

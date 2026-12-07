@@ -11,7 +11,7 @@
     "dev:supabase": "vite --mode supabase",
     "build:demo": "vite build --mode demo",
     "preview:demo": "vite preview --mode demo",
-    "db:start": "supabase start -x edge-runtime,logflare,vector,imgproxy,supavisor",
+    "db:start": "supabase start --exclude analytics,functions,pooler",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:status": "supabase status"

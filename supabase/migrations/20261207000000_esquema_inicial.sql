@@ -154,7 +154,7 @@ create table public.herramientas (
 );
 
 -- Posiciones fijas de la torreta: estaciones 1..20; la 11 y la 15 son
--- multitool y se dividen en subposiciones "11-1", "11-2"...
+-- multitool: la 11 con 3 subposiciones ("11-1".."11-3") y la 15 con 8 ("15-1".."15-8")
 create table public.torreta_posiciones (
   id uuid primary key default gen_random_uuid(),
   numero_estacion text not null unique,
@@ -166,7 +166,7 @@ create table public.torreta_posiciones (
 insert into public.torreta_posiciones (numero_estacion)
 select n::text from generate_series(1, 20) n where n not in (11, 15)
 union all
-select e || '-' || s from unnest(array[11, 15]) e, generate_series(1, 8) s;
+select m.estacion || '-' || s from (values (11, 3), (15, 8)) m(estacion, subposiciones), generate_series(1, m.subposiciones) s;
 
 -- ---------------------------------------------------------------------
 -- Chapa

@@ -208,10 +208,11 @@ export const crearDatosEjemplo = () => {
   const torreta_posiciones = []
   for (let n = 1; n <= 20; n++) {
     if (n === 11 || n === 15) {
-      for (let s = 1; s <= 8; s++) {
+      const subposiciones = n === 11 ? 3 : 8 // la multitool 11 tiene 3 y la 15 tiene 8
+      for (let s = 1; s <= subposiciones; s++) {
         torreta_posiciones.push({
           id: id('torr'), numero_estacion: `${n}-${s}`, tipo: 'MT', es_index: false,
-          codigo_herramienta: s <= (n === 11 ? 5 : 3) ? `P-RD-${s + 2}` : null,
+          codigo_herramienta: s <= (n === 11 ? 2 : 3) ? `P-RD-${s + 2}` : null,
         })
       }
     } else {

@@ -43,6 +43,7 @@ const SOLO_POR_RPC = {
   lote_involucrados: ['insert', 'update', 'delete'],
   lote_notas: ['insert', 'update', 'delete'],
   profiles: ['insert', 'update', 'delete'],
+  chapas_retales: ['insert', 'update'],
 }
 
 // Proyecta las columnas pedidas, resolviendo embeds como

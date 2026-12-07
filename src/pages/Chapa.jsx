@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, LogOut, Loader2, Plus } from 'lucide-react'
 import { useAuth } from '../context/authContexto'
@@ -7,7 +7,7 @@ import { SECCIONES } from '../config/secciones'
 import { supabase } from '../lib/supabaseClient'
 import ChapaStockForm from '../components/chapa/ChapaStockForm'
 import ChapaStockTable from '../components/chapa/ChapaStockTable'
-import RetalForm from '../components/chapa/RetalForm'
+import RetalAltaRapida from '../components/chapa/RetalAltaRapida'
 import RetalesAgrupados from '../components/chapa/RetalesAgrupados'
 
 const Chapa = () => {
@@ -28,7 +28,7 @@ const Chapa = () => {
 
   const [retales, setRetales] = useState([])
   const [cargandoRetales, setCargandoRetales] = useState(true)
-  const [mostrarFormularioRetal, setMostrarFormularioRetal] = useState(false)
+  const [retalesOcupados, setRetalesOcupados] = useState(new Set())
 
   const cargarStock = async () => {
     setCargandoStock(true)
@@ -92,61 +92,70 @@ const Chapa = () => {
     await cargarStock()
   }
 
-  const handleCrearRetal = async (datos) => {
-    const { error } = await supabase.from('chapas_retales').insert(datos)
-
+  // Alta rápida: el servidor suma la cantidad si ya existe un retal igual
+  const handleAltaRetal = async (datos) => {
+    const { data, error } = await supabase.rpc('alta_retal', datos)
     if (error) {
       alert(`No se pudo guardar el retal: ${error.message}`)
-      return
+      return null
     }
-
-    setMostrarFormularioRetal(false)
-    await cargarRetales()
+    // Se añade (o se actualiza si se sumó) sin recargar, para no perder el formulario
+    setRetales((prev) =>
+      data.sumado ? prev.map((r) => (r.id === data.retal.id ? data.retal : r)) : [data.retal, ...prev]
+    )
+    return data
   }
 
-  const handleEditarCantidadRetal = async (retal) => {
-    const respuesta = window.prompt('Nueva cantidad:', retal.cantidad)
-    if (respuesta === null) return
+  // Sumar o restar unidades (atómico en el servidor). Se actualiza en pantalla
+  // con lo que devuelve el servidor, sin recargar toda la lista.
+  const marcarOcupado = (id, ocupado) =>
+    setRetalesOcupados((prev) => {
+      const nuevo = new Set(prev)
+      if (ocupado) nuevo.add(id)
+      else nuevo.delete(id)
+      return nuevo
+    })
 
-    const cantidad = Number(respuesta)
-    if (!Number.isInteger(cantidad) || cantidad < 0) {
-      alert('La cantidad debe ser un número entero válido.')
-      return
-    }
-
-    const { error } = await supabase
-      .from('chapas_retales')
-      .update({ cantidad })
-      .eq('id', retal.id)
-
+  const handleAjustarRetal = async (retal, delta) => {
+    marcarOcupado(retal.id, true)
+    const { data, error } = await supabase.rpc('ajustar_cantidad_retal', { p_retal_id: retal.id, p_delta: delta })
+    marcarOcupado(retal.id, false)
     if (error) {
-      alert(`No se pudo actualizar: ${error.message}`)
+      alert(error.message)
+      await cargarRetales()
       return
     }
-
-    await cargarRetales()
+    setRetales((prev) => prev.map((r) => (r.id === data.id ? { ...r, cantidad: data.cantidad } : r)))
   }
 
-  const handleEliminarRetal = async (id) => {
-    const confirmado = window.confirm('¿Eliminar este retal? Esta acción no se puede deshacer.')
+  const handleEliminarRetal = async (retal) => {
+    const confirmado = window.confirm(
+      `¿Eliminar el retal ${retal.codigo} (${retal.ancho} × ${retal.largo} mm, ${retal.cantidad} uds.)? No se puede deshacer.`
+    )
     if (!confirmado) return
 
-    const { error } = await supabase.from('chapas_retales').delete().eq('id', id)
-
+    const { error } = await supabase.from('chapas_retales').delete().eq('id', retal.id)
     if (error) {
       alert(`No se pudo eliminar: ${error.message}`)
       return
     }
-
-    await cargarRetales()
+    setRetales((prev) => prev.filter((r) => r.id !== retal.id))
   }
 
-  // Solo materiales que tengan al menos un formato con cantidad > 0,
-  // sin duplicados. Los retales ya existentes no se filtran por esto,
-  // solo afecta a las opciones disponibles al crear uno nuevo.
-  const materialesConStock = [
-  ...new Set(formatos.map((f) => f.material)),
-].sort()
+
+  // Materiales y espesores conocidos (de los formatos en stock y de los retales),
+  // como sugerencias del alta rápida; también se puede escribir uno nuevo
+  const { materiales, espesoresPorMaterial } = useMemo(() => {
+    const porMaterial = new Map()
+    for (const { material, espesor } of [...formatos, ...retales]) {
+      if (!porMaterial.has(material)) porMaterial.set(material, new Set())
+      porMaterial.get(material).add(Number(espesor))
+    }
+    return {
+      materiales: [...porMaterial.keys()].sort((a, b) => a.localeCompare(b)),
+      espesoresPorMaterial: new Map([...porMaterial].map(([m, e]) => [m, [...e].sort((a, b) => a - b)])),
+    }
+  }, [formatos, retales])
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -231,39 +240,26 @@ const Chapa = () => {
 
         {pestana === 'retales' && (
           <>
-            {mostrarFormularioRetal ? (
-              <RetalForm
-                materialesDisponibles={materialesConStock}
-                onSubmit={handleCrearRetal}
-                onCancel={() => setMostrarFormularioRetal(false)}
+            {puedeGestionarRetales && !cargandoStock && !cargandoRetales && (
+              <RetalAltaRapida
+                materiales={materiales}
+                espesoresPorMaterial={espesoresPorMaterial}
+                onAlta={handleAltaRetal}
               />
-            ) : (
-              <>
-                <div className="flex justify-end mb-6">
-                  {puedeGestionarRetales && (
-                  <button
-                    onClick={() => setMostrarFormularioRetal(true)}
-                    className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-500 rounded-lg transition-colors"
-                  >
-                    <Plus className="w-4 h-4" />
-                    Nuevo
-                  </button>
-                  )}
-                </div>
+            )}
 
-                {cargandoRetales ? (
-                  <div className="flex items-center justify-center gap-2 text-slate-400 py-16">
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    Cargando retales...
-                  </div>
-                ) : (
-                  <RetalesAgrupados
-                    retales={retales}
-                    onEditarCantidad={puedeGestionarRetales ? handleEditarCantidadRetal : null}
-                    onEliminar={puedeGestionarRetales ? handleEliminarRetal : null}
-                  />
-                )}
-              </>
+            {cargandoRetales ? (
+              <div className="flex items-center justify-center gap-2 text-slate-400 py-16">
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Cargando retales...
+              </div>
+            ) : (
+              <RetalesAgrupados
+                retales={retales}
+                ocupados={retalesOcupados}
+                onAjustar={puedeGestionarRetales ? handleAjustarRetal : null}
+                onEliminar={puedeGestionarRetales ? handleEliminarRetal : null}
+              />
             )}
           </>
         )}

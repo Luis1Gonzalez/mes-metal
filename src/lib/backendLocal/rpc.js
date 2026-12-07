@@ -1,7 +1,7 @@
 // Versión en el navegador de las funciones RPC de supabase/migrations.
 // Mismas reglas (puede() de permisos.js = las de la base de datos) y mismos
 // mensajes de error. Si cambias una función SQL, cambia también la de aquí.
-import { tabla, reemplazarTabla, guardar } from './baseDatos'
+import { tabla, reemplazarTabla, guardar, valoresPorDefecto } from './baseDatos'
 import { leerSesion } from './sesion'
 import { puede } from '../../config/permisos'
 import { prefijoCodigoLote, siguienteCodigoLote } from '../../utils/codigoLote'
@@ -310,6 +310,43 @@ const funciones = {
     if (!perfil) throw new ErrorRpc('El usuario no existe.', 'P0002')
     perfil.role = p_rol ?? null
     return perfil
+  },
+
+  alta_retal({ p_material, p_espesor, p_ancho, p_largo, p_cantidad = 1 }) {
+    exigir('chapa:gestionar_retales', 'gestionar retales')
+    const material = String(p_material ?? '').trim()
+    if (!material) throw new ErrorRpc('Indica el material.')
+    if (!(p_espesor > 0 && p_ancho > 0 && p_largo > 0)) {
+      throw new ErrorRpc('Espesor, ancho y largo deben ser mayores que 0.')
+    }
+    if (!(p_cantidad >= 1)) throw new ErrorRpc('La cantidad debe ser al menos 1.')
+
+    const existente = tabla('chapas_retales').find(
+      (r) =>
+        r.material.toLowerCase() === material.toLowerCase() &&
+        Number(r.espesor) === p_espesor && Number(r.ancho) === p_ancho && Number(r.largo) === p_largo
+    )
+    if (existente) {
+      existente.cantidad += p_cantidad
+      return { retal: existente, sumado: true }
+    }
+
+    const retal = {
+      ...valoresPorDefecto('chapas_retales'),
+      material, espesor: p_espesor, ancho: p_ancho, largo: p_largo, cantidad: p_cantidad,
+    }
+    tabla('chapas_retales').push(retal)
+    return { retal, sumado: false }
+  },
+
+  ajustar_cantidad_retal({ p_retal_id, p_delta }) {
+    exigir('chapa:gestionar_retales', 'gestionar retales')
+    if (!p_delta) throw new ErrorRpc('Indica cuántas unidades sumar o restar.')
+    const retal = tabla('chapas_retales').find((r) => r.id === p_retal_id)
+    if (!retal) throw new ErrorRpc('El retal no existe.', 'P0002')
+    if (retal.cantidad + p_delta < 0) throw new ErrorRpc('No quedan suficientes unidades de este retal.')
+    retal.cantidad += p_delta
+    return retal
   },
 
   archivar_lote({ p_lote_id }) {

@@ -7,9 +7,10 @@ export const PASSWORD_DEMO = 'demo1234'
 
 // Igual que la tabla fases_produccion de supabase/migrations
 const FASES = [
-  ['Pendiente', 'Lanzado a producción'], ['Devanado'], ['Punzonado'], ['Plegado'], ['Pegamento'],
-  ['Soldadura'], ['Pintura'], ['Montaje'], ['Verificación'], ['Almacén'], ['Despacho'],
-].map(([nombre, nombre_visible = null], i) => ({ nombre, orden: i + 1, nombre_visible }))
+  ['Pendiente', '#7c3aed', 'Lanzado a producción'], ['Devanado', '#2563eb'], ['Punzonado', '#0891b2'],
+  ['Plegado', '#0d9488'], ['Pegamento', '#65a30d'], ['Soldadura', '#ca8a04'], ['Pintura', '#ea580c'],
+  ['Montaje', '#dc2626'], ['Verificación', '#db2777'], ['Almacén', '#475569'], ['Despacho', '#16a34a'],
+].map(([nombre, color, nombre_visible = null], i) => ({ nombre, orden: i + 1, nombre_visible, color }))
 const NOMBRES_FASES = FASES.map((f) => f.nombre)
 
 export const USUARIOS_DEMO = [
@@ -162,13 +163,31 @@ export const crearDatosEjemplo = () => {
     created_at: haceDias(i.dias),
   }))
 
-  // Códigos con el formato actual (LOTE DDMMAA-N) según el día de creación.
-  // Se asignan después de enlazar las incidencias, que usan los códigos provisionales.
+  // Programadores involucrados (informativo) en el lote que Laura está programando
+  const lote_involucrados = [
+    { lote_id: loteId('26LOTE 29/30_1'), usuario_id: 'u-programador-2' },
+  ]
+
+  // Notas por fase de los jefes (fase = la del lote al escribirlas)
+  const nota = (codigo, fase, autor, horas, texto) => ({
+    id: id('nota'), lote_id: loteId(codigo), fase, autor_id: autor, texto,
+    created_at: haceHoras(horas), editado_at: null,
+  })
+  const lote_notas = [
+    nota('26LOTE 24/26_2', 'Devanado', 'u-jefe-turno', 30, 'Bobina de 1,2 mm a punto de acabarse, avisado almacén.'),
+    nota('26LOTE 24/26_2', 'Plegado', 'u-jefe-seccion', 3, 'Revisar cotas de las piezas 14 a 16 antes de seguir.'),
+    nota('26LOTE 22/24_1', 'Pintura', 'u-jefe-procesos', 10, 'Color RAL 7035 confirmado con el cliente.'),
+  ]
+
+  // Códigos con el formato actual (LOTE DDMMAA-N) según el día de creación y
+  // prioridad inicial por antigüedad (los nuevos van al final).
+  // Se asignan después de enlazar las relaciones, que usan los códigos provisionales.
   const asignados = []
   ;[...lotes]
     .sort((a, b) => a.created_at.localeCompare(b.created_at))
-    .forEach((l) => {
+    .forEach((l, i) => {
       l.codigo = siguienteCodigoLote(asignados, new Date(l.created_at))
+      l.prioridad = i + 1
       asignados.push(l.codigo)
     })
 
@@ -256,6 +275,8 @@ export const crearDatosEjemplo = () => {
     fases_produccion: FASES,
     lotes,
     lote_fases_historial: historial,
+    lote_involucrados,
+    lote_notas,
     incidencias,
     piezas_estandar,
     herramientas,

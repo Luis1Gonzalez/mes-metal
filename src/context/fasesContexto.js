@@ -6,6 +6,7 @@ export const FasesContext = createContext(null)
 //   fases          [{ nombre, orden, nombre_visible }]
 //   nombres        ['Pendiente', 'Devanado', ...]
 //   nombreVisible  (fase) => texto a mostrar
+//   colorFase      (fase) => color hex de su etiqueta
 export const useFases = () => {
   const contexto = useContext(FasesContext)
   if (!contexto) throw new Error('useFases debe usarse dentro de un FasesProvider')

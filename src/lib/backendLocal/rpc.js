@@ -80,6 +80,7 @@ const funciones = {
       escaneo_url: null,
       fase_actual: null,
       archivado: false,
+      prioridad: Math.max(0, ...tabla('lotes').map((l) => l.prioridad ?? 0)) + 1,
       created_at: ahora.toISOString(),
     }
     tabla('lotes').push(lote)
@@ -208,6 +209,79 @@ const funciones = {
       Object.assign(lote, { fase_actual: null, puesto: plan.puesto })
     }
     return plan
+  },
+
+  reordenar_lotes({ p_ids }) {
+    exigir('lote:priorizar', 'cambiar la prioridad de los lotes')
+    const ids = p_ids ?? []
+    const lotes = ids.map((id) => tabla('lotes').find((l) => l.id === id))
+    if (lotes.some((l) => !l) || new Set(ids).size !== ids.length) {
+      throw new ErrorRpc('La lista de lotes no es válida.')
+    }
+    // Los lotes reciben, en el nuevo orden, las prioridades que ya tenían entre ellos
+    const prioridades = lotes.map((l) => l.prioridad).sort((a, b) => a - b)
+    lotes.forEach((l, i) => {
+      l.prioridad = prioridades[i]
+    })
+    return null
+  },
+
+  establecer_involucrados({ p_lote_id, p_usuarios }) {
+    const usuario = exigir('lote:involucrar', 'involucrar programadores')
+    const lote = buscarLote(p_lote_id)
+    const usuarios = [...new Set(p_usuarios ?? [])]
+
+    if (lote.estado !== 'programando') {
+      throw new ErrorRpc('Solo se puede involucrar a otros mientras el lote se está programando.')
+    }
+    if (lote.programador_id !== usuario.id && usuario.rol !== 'admin') {
+      throw new ErrorRpc('Solo quien programa el lote puede involucrar a otros.', '42501')
+    }
+    const programadores = new Set(
+      tabla('profiles').filter((p) => ['programador', 'jefe_seccion'].includes(p.role)).map((p) => p.id)
+    )
+    if (usuarios.some((u) => u === lote.programador_id || !programadores.has(u))) {
+      throw new ErrorRpc('Solo se puede involucrar a otros programadores.')
+    }
+
+    reemplazarTabla('lote_involucrados', [
+      ...tabla('lote_involucrados').filter((i) => i.lote_id !== lote.id),
+      ...usuarios.map((u) => ({ lote_id: lote.id, usuario_id: u })),
+    ])
+    return null
+  },
+
+  crear_nota_lote({ p_lote_id, p_texto }) {
+    const usuario = exigir('lote:notas', 'escribir notas')
+    const lote = buscarLote(p_lote_id)
+    const texto = String(p_texto ?? '').trim()
+    if (!texto) throw new ErrorRpc('La nota no puede estar vacía.')
+
+    const nota = {
+      id: crypto.randomUUID(),
+      lote_id: lote.id,
+      fase: lote.estado === 'finalizada' ? null : lote.fase_actual,
+      autor_id: usuario.id,
+      texto,
+      created_at: new Date().toISOString(),
+      editado_at: null,
+    }
+    tabla('lote_notas').push(nota)
+    return nota
+  },
+
+  editar_nota_lote({ p_nota_id, p_texto }) {
+    const usuario = exigir('lote:notas', 'editar notas')
+    const nota = tabla('lote_notas').find((n) => n.id === p_nota_id)
+    if (!nota) throw new ErrorRpc('La nota no existe.', 'P0002')
+    if (nota.autor_id !== usuario.id && usuario.rol !== 'admin') {
+      throw new ErrorRpc('Solo quien escribió la nota puede editarla.', '42501')
+    }
+    const texto = String(p_texto ?? '').trim()
+    if (!texto) throw new ErrorRpc('La nota no puede estar vacía.')
+
+    Object.assign(nota, { texto, editado_at: new Date().toISOString() })
+    return nota
   },
 
   archivar_lote({ p_lote_id }) {

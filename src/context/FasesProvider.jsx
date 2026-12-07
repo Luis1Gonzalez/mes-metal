@@ -13,7 +13,7 @@ export function FasesProvider({ children }) {
     let cancelado = false
     supabase
       .from('fases_produccion')
-      .select('nombre, orden, nombre_visible')
+      .select('nombre, orden, nombre_visible, color')
       .order('orden')
       .then(({ data, error }) => {
         if (!cancelado && !error) setFases(data)
@@ -25,11 +25,12 @@ export function FasesProvider({ children }) {
   }, [session])
 
   const valor = useMemo(() => {
-    const visibles = new Map(fases.map((f) => [f.nombre, f.nombre_visible ?? f.nombre]))
+    const porNombre = new Map(fases.map((f) => [f.nombre, f]))
     return {
       fases,
       nombres: fases.map((f) => f.nombre),
-      nombreVisible: (fase) => visibles.get(fase) ?? fase,
+      nombreVisible: (fase) => porNombre.get(fase)?.nombre_visible ?? fase,
+      colorFase: (fase) => porNombre.get(fase)?.color ?? '#64748b',
     }
   }, [fases])
 

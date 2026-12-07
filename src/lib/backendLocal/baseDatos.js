@@ -3,8 +3,8 @@ import { crearDatosEjemplo } from './datosEjemplo'
 import { borrarTodosLosArchivos } from './archivos'
 
 // Cambiar la versión cuando cambien los datos de ejemplo, para que se recarguen
-const CLAVE = 'pp-demo-db-v6'
-const CLAVES_ANTIGUAS = ['pp-demo-db-v1', 'pp-demo-db-v2', 'pp-demo-db-v3', 'pp-demo-db-v4', 'pp-demo-db-v5']
+const CLAVE = 'pp-demo-db-v7'
+const CLAVES_ANTIGUAS = ['pp-demo-db-v1', 'pp-demo-db-v2', 'pp-demo-db-v3', 'pp-demo-db-v4', 'pp-demo-db-v5', 'pp-demo-db-v6']
 
 let tablas = null
 
@@ -48,6 +48,8 @@ export const RELACIONES = {
   incidencias: { lotes: 'lote_id', profiles: 'reportado_por' },
   lote_fases_historial: { lotes: 'lote_id', profiles: 'cambiado_por' },
   lotes: { profiles: 'creado_por' },
+  lote_involucrados: { lotes: 'lote_id', profiles: 'usuario_id' },
+  lote_notas: { lotes: 'lote_id', profiles: 'autor_id' },
 }
 
 // Borrados en cascada: al borrar una fila de la clave, se borran las filas hijas
@@ -55,6 +57,8 @@ export const CASCADAS = {
   lotes: [
     ['incidencias', 'lote_id'],
     ['lote_fases_historial', 'lote_id'],
+    ['lote_involucrados', 'lote_id'],
+    ['lote_notas', 'lote_id'],
   ],
 }
 

@@ -1,1 +1,24 @@
 @import "tailwindcss";
+/* Entrada suave de tarjetas (al cargar o al cambiar filtros) */
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Destacar un lote (p. ej. al llegar desde una incidencia) */
+@keyframes destacar {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(251 191 36 / 0); }
+  30% { box-shadow: 0 0 0 4px rgb(251 191 36 / 0.7); }
+}
+
+@utility animar-entrada {
+  animation: aparecer 220ms ease-out both;
+}
+
+@utility animar-destacado {
+  animation: destacar 1.2s ease-in-out 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animar-entrada, .animar-destacado { animation: none; }
+}

@@ -4,6 +4,8 @@
 import { tabla, reemplazarTabla, guardar, RELACIONES, CASCADAS, valoresPorDefecto } from './baseDatos'
 import { cumple, compilarLogico, separarNivelSuperior, compararParaOrden } from './filtros'
 import { refsAUrls, urlsARefs } from './archivos'
+import { leerSesion } from './sesion'
+import { puede } from '../../config/permisos'
 
 const RETARDO_MS = 120 // simula la latencia de red para que se vean los "Cargando..."
 const esperar = () => new Promise((r) => setTimeout(r, RETARDO_MS))
@@ -11,9 +13,24 @@ const esperar = () => new Promise((r) => setTimeout(r, RETARDO_MS))
 const copiar = (v) => JSON.parse(JSON.stringify(v))
 
 // Escrituras que en Supabase la RLS no permite (se hacen con funciones RPC)
+// Lecturas restringidas por la RLS (tabla -> acción de permisos necesaria)
+const LECTURA_RESTRINGIDA = {
+  lote_notas: 'lote:notas',
+}
+
+const puedeLeer = (nombreTabla) => {
+  const accion = LECTURA_RESTRINGIDA[nombreTabla]
+  if (!accion) return true
+  const sesion = leerSesion()
+  const rol = tabla('profiles').find((p) => p.id === sesion?.user?.id)?.role
+  return puede(rol, accion)
+}
+
 const SOLO_POR_RPC = {
   lotes: ['insert', 'update'],
   lote_fases_historial: ['insert', 'update', 'delete'],
+  lote_involucrados: ['insert', 'update', 'delete'],
+  lote_notas: ['insert', 'update', 'delete'],
 }
 
 // Proyecta las columnas pedidas, resolviendo embeds como
@@ -32,11 +49,23 @@ const proyectar = (nombreTabla, fila, columnas) => {
     }
 
     const [, alias, tablaRel, pista, subColumnas] = embed
+    const clave = alias ?? tablaRel
     const fk = pista ?? RELACIONES[nombreTabla]?.[tablaRel]
-    if (!fk) throw new Error(`Relación desconocida en modo local: ${nombreTabla} -> ${tablaRel}`)
 
-    const relacionada = tabla(tablaRel).find((r) => r.id === fila[fk])
-    resultado[alias ?? tablaRel] = relacionada ? proyectar(tablaRel, relacionada, subColumnas) : null
+    if (fk) {
+      // muchos a uno: esta fila apunta a la relacionada (devuelve objeto o null)
+      const relacionada = tabla(tablaRel).find((r) => r.id === fila[fk])
+      resultado[clave] = relacionada ? proyectar(tablaRel, relacionada, subColumnas) : null
+      continue
+    }
+
+    const fkInversa = RELACIONES[tablaRel]?.[nombreTabla]
+    if (!fkInversa) throw new Error(`Relación desconocida en modo local: ${nombreTabla} -> ${tablaRel}`)
+
+    // uno a muchos: filas de la otra tabla que apuntan a esta (devuelve array)
+    resultado[clave] = (puedeLeer(tablaRel) ? tabla(tablaRel) : [])
+      .filter((r) => r[fkInversa] === fila.id)
+      .map((r) => proyectar(tablaRel, r, subColumnas))
   }
 
   return resultado
@@ -173,7 +202,7 @@ class Consulta {
       }
       guardar()
     } else {
-      afectadas = filas.filter((f) => this.coincide(f))
+      afectadas = puedeLeer(this.nombreTabla) ? filas.filter((f) => this.coincide(f)) : []
     }
 
     if (this.operacion !== 'select' && !this.devolverFilas) {

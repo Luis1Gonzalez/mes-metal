@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Trash2, UserPlus, CheckCircle2, FileText, QrCode, Loader2, PlayCircle, ArrowRightCircle, History, Archive, FileDown } from 'lucide-react'
+import { Trash2, UserPlus, CheckCircle2, FileText, PlayCircle, ArrowRightCircle, History, Archive, FileDown } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { generarChecklistPdf } from '../../utils/generarChecklistPdf'
+import { puede, esProgramadorDelLote } from '../../config/permisos'
 import { generarInformeLotePdf } from '../../utils/generarInformeLotePdf'
 import { FASES_PRODUCCION } from '../../config/fasesProduccion'
 import LoteFasesModal from './LoteFasesModal'
@@ -33,9 +33,8 @@ const obtenerEstadoVisual = (lote) => {
   return { label: 'En producción', dot: 'bg-purple-400', color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' }
 }
 
-const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduccionTemporal, onAvanzarFase, onArchivar }) => {
+const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduccion, onAvanzarFase, onArchivar }) => {
   const { user, profile } = useAuth()
-  const [generandoChecklist, setGenerandoChecklist] = useState(false)
   const [lanzando, setLanzando] = useState(false)
   const [avanzando, setAvanzando] = useState(false)
   const [archivando, setArchivando] = useState(false)
@@ -43,16 +42,10 @@ const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduc
   const [mostrarFases, setMostrarFases] = useState(false)
 
   const estado = obtenerEstadoVisual(lote)
-  const esMio = lote.programador_id === user?.id
-  const esProgramador = profile?.role === 'programador'
-  const esJefeTurno = profile?.role === 'jefe_turno'
-  const esJefeSeccion = profile?.role === 'jefe_seccion'
-  const esJefeProcesos = profile?.role === 'jefe_procesos'
-
-  // Quién puede avanzar fases y quién puede archivar, ahora son
-  // grupos de roles, no un solo rol exclusivo.
-  const puedeAvanzarFase = esJefeTurno || esJefeProcesos
-  const puedeArchivar = esJefeSeccion || esJefeProcesos
+  const rol = profile?.role
+  const esMio = esProgramadorDelLote(lote, user?.id)
+  const puedeAvanzarFase = puede(rol, 'lote:avanzar_fase')
+  const puedeArchivar = puede(rol, 'lote:archivar')
 
   const enProduccion = lote.fase_actual != null && lote.estado !== 'finalizada'
   const tieneHistorialDeFases = lote.fase_actual != null || lote.estado === 'finalizada'
@@ -63,20 +56,9 @@ const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduc
     window.open(lote.escaneo_url, '_blank', 'noopener,noreferrer')
   }
 
-  const handleDescargarChecklist = async () => {
-    setGenerandoChecklist(true)
-    try {
-      await generarChecklistPdf(lote)
-    } catch (err) {
-      alert(`No se pudo generar el checklist: ${err.message}`)
-    } finally {
-      setGenerandoChecklist(false)
-    }
-  }
-
-  const handleLanzarTemporal = async () => {
+  const handleLanzar = async () => {
     setLanzando(true)
-    await onLanzarProduccionTemporal(lote)
+    await onLanzarProduccion(lote)
     setLanzando(false)
   }
 
@@ -147,8 +129,7 @@ const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduc
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Eliminar: no disponible para jefe_procesos */}
-          {lote.estado === 'pendiente' && !esJefeProcesos && (
+          {lote.estado === 'pendiente' && puede(rol, 'lote:eliminar') && (
             <button
               onClick={() => onEliminar(lote.id)}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors"
@@ -158,10 +139,9 @@ const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduc
             </button>
           )}
 
-          {/* Autoasignarse: no disponible para jefe_procesos */}
-          {lote.estado === 'pendiente' && esProgramador && (
-  <button
-    onClick={() => onAutoasignar(lote.id)}
+          {lote.estado === 'pendiente' && puede(rol, 'lote:tomar') && (
+            <button
+              onClick={() => onAutoasignar(lote.id)}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors ml-auto"
             >
               <UserPlus className="w-3.5 h-3.5" />
@@ -169,7 +149,7 @@ const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduc
             </button>
           )}
 
-          {lote.estado === 'programando' && esMio && (
+          {lote.estado === 'programando' && esMio && puede(rol, 'lote:finalizar_programacion') && (
             <button
               onClick={() => onFinalizar(lote)}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors ml-auto"
@@ -179,30 +159,15 @@ const LoteCard = ({ lote, onAutoasignar, onFinalizar, onEliminar, onLanzarProduc
             </button>
           )}
 
-          {lote.estado === 'programado' && esProgramador && (
+          {/* Lanzar a producción: saca el lote de la estantería y lo pone en la primera fase */}
+          {lote.estado === 'programado' && !lote.fase_actual && puede(rol, 'lote:lanzar') && (
             <button
-              onClick={handleDescargarChecklist}
-              disabled={generandoChecklist}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-500 disabled:bg-slate-700 rounded-lg transition-colors ml-auto"
-            >
-              {generandoChecklist ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <QrCode className="w-3.5 h-3.5" />
-              )}
-              {generandoChecklist ? 'Generando...' : 'Checklist'}
-            </button>
-          )}
-
-          {/* Lanzar a producción (temporal): no disponible para jefe_procesos */}
-          {lote.estado === 'programado' && !lote.fase_actual && esJefeTurno && (
-            <button
-              onClick={handleLanzarTemporal}
+              onClick={handleLanzar}
               disabled={lanzando}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-purple-300 bg-purple-500/10 border border-dashed border-purple-500/40 hover:bg-purple-500/20 disabled:opacity-50 rounded-lg transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-500 disabled:bg-slate-700 rounded-lg transition-colors ml-auto"
             >
               <PlayCircle className="w-3.5 h-3.5" />
-              {lanzando ? 'Lanzando...' : 'Lanzar (temporal)'}
+              {lanzando ? 'Lanzando...' : 'Lanzar a producción'}
             </button>
           )}
 

@@ -12,6 +12,8 @@ export const USUARIOS_DEMO = [
   { id: 'u-jefe-seccion', email: 'jefeseccion@demo.local', nombre: 'Marta Gómez', role: 'jefe_seccion', descripcion: 'Crea lotes y supervisa la sección.' },
   { id: 'u-jefe-turno', email: 'jefeturno@demo.local', nombre: 'Carlos Pérez', role: 'jefe_turno', descripcion: 'Avanza los lotes por las fases de producción.' },
   { id: 'u-jefe-procesos', email: 'jefeprocesos@demo.local', nombre: 'Sergio López', role: 'jefe_procesos', descripcion: 'Consulta el estado y el historial de los lotes.' },
+  { id: 'u-operario', email: 'operario@demo.local', nombre: 'Andrés Vidal', role: 'operario', descripcion: 'Operario de punzonadora: solo gestiona chapa y retales.' },
+  { id: 'u-admin', email: 'admin@demo.local', nombre: 'Elena Navarro', role: 'admin', descripcion: 'Acceso completo y gestión de usuarios y roles.' },
 ]
 
 const base = import.meta.env.BASE_URL

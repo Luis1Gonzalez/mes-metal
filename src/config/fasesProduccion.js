@@ -2,7 +2,7 @@
 // el lote termina su programación.
 //
 // "Pendiente" es un estado de espera: el lote ya fue lanzado a
-// producción (QR escaneado), pero el jefe de turno todavía no lo
+// producción (botón "Lanzar a producción"), pero el jefe de turno todavía no lo
 // ha arrancado físicamente en el proceso de Devanado.
 //
 // El jefe de turno avanza el lote de una fase a la siguiente,

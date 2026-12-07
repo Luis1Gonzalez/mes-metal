@@ -3,13 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { BACKEND_LOCAL } from '../lib/modo'
 import { USUARIOS_DEMO, PASSWORD_DEMO } from '../lib/backendLocal/cliente'
-
-const NOMBRES_ROL = {
-  programador: 'Programador',
-  jefe_seccion: 'Jefe de sección',
-  jefe_turno: 'Jefe de turno',
-  jefe_procesos: 'Jefe de procesos',
-}
+import { ROLES } from '../config/permisos'
 
 const Login = () => {
   const { login } = useAuth()
@@ -103,7 +97,7 @@ const Login = () => {
               className="w-full text-left px-4 py-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 rounded-lg transition-colors disabled:opacity-50"
             >
               <p className="text-sm font-semibold text-white">
-                {u.nombre} <span className="font-normal text-amber-400">· {NOMBRES_ROL[u.role] ?? u.role}</span>
+                {u.nombre} <span className="font-normal text-amber-400">· {ROLES[u.role] ?? u.role}</span>
               </p>
               <p className="text-xs text-slate-500 mt-0.5">{u.descripcion}</p>
             </button>

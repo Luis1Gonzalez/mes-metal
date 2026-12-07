@@ -5,7 +5,6 @@ import Herramientas from './pages/Herramientas'
 import Lotes from './pages/Lotes'
 import PiezasEstandar from './pages/PiezasEstandar'
 import Chapa from './pages/Chapa'
-import LanzarProduccion from './pages/LanzarProduccion'
 import Login from './pages/Login'
 import ProtectedRoute from './components/ProtectedRoute'
 
@@ -19,7 +18,6 @@ const Core = () => {
       <Route path="/lotes" element={<ProtectedRoute><Lotes /></ProtectedRoute>} />
       <Route path="/piezas-estandar" element={<ProtectedRoute><PiezasEstandar /></ProtectedRoute>} />
       <Route path="/chapa" element={<ProtectedRoute><Chapa /></ProtectedRoute>} />
-      <Route path="/lotes/:id/lanzar-produccion" element={<ProtectedRoute><LanzarProduccion /></ProtectedRoute>} />
     </Routes>
   )
 }

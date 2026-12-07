@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, LogOut, Plus, Loader2, Archive, ArrowLeftCircle } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { puede } from '../config/permisos'
 import { supabase } from '../lib/supabaseClient'
 import { FASES_PRODUCCION } from '../config/fasesProduccion'
 import LoteCard from '../components/lotes/LoteCard'
@@ -57,8 +58,6 @@ const Lotes = () => {
   const [vistaArchivados, setVistaArchivados] = useState(false)
   const [loteAFinalizar, setLoteAFinalizar] = useState(null)
 
-  const esJefeTurno = profile?.role === 'jefe_turno'
-  const esJefeProcesos = profile?.role === 'jefe_procesos'
 
   const fechaLimiteArchivado = () => {
     const fecha = new Date()
@@ -196,9 +195,9 @@ const Lotes = () => {
     }
   }
 
-  const handleLanzarProduccionTemporal = async (lote) => {
+  const handleLanzarProduccion = async (lote) => {
     const confirmado = window.confirm(
-      `¿Lanzar el lote ${lote.codigo} a producción? (Acción temporal de prueba, sustituye el escaneo del QR)`
+      `¿Lanzar el lote ${lote.codigo} a producción? Saldrá de la estantería y pasará a la primera fase.`
     )
     if (!confirmado) return
 
@@ -379,7 +378,7 @@ const Lotes = () => {
                 )}
               </button>
 
-              {!vistaArchivados && !esJefeTurno && !esJefeProcesos && (
+              {!vistaArchivados && puede(profile?.role, 'lote:crear') && (
                 <button
                   onClick={() => setMostrarFormulario(true)}
                   className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors"
@@ -426,7 +425,7 @@ const Lotes = () => {
                     onAutoasignar={handleAutoasignar}
                     onFinalizar={setLoteAFinalizar}
                     onEliminar={handleEliminar}
-                    onLanzarProduccionTemporal={handleLanzarProduccionTemporal}
+                    onLanzarProduccion={handleLanzarProduccion}
                     onAvanzarFase={handleAvanzarFase}
                     onArchivar={handleArchivar}
                   />

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContexto'
 import { BACKEND_LOCAL } from '../lib/modo'
 import { USUARIOS_DEMO, PASSWORD_DEMO } from '../lib/backendLocal/cliente'
 import { ROLES } from '../config/permisos'

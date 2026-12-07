@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, LogOut, Plus, Loader2, Download } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContexto'
 import { supabase } from '../lib/supabaseClient'
 import IncidenciasList from '../components/incidencias/IncidenciasList'
 import IncidenciaFilters from '../components/incidencias/IncidenciaFilters'

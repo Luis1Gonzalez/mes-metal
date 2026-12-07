@@ -29,12 +29,15 @@ const ChapaStockTable = ({ formatos, onEliminar }) => {
               <td className="py-3 pr-4 text-slate-300">{f.ancho} mm</td>
               <td className="py-3 pr-4 text-slate-300">{f.largo} mm</td>
               <td className="py-3">
-                <button
-                  onClick={() => onEliminar(f.id)}
-                  className="text-red-400 hover:text-red-300 transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {onEliminar && (
+                  <button
+                    onClick={() => onEliminar(f.id)}
+                    title="Eliminar formato"
+                    className="text-red-400 hover:text-red-300 transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </td>
             </tr>
           ))}

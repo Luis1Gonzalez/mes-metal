@@ -5,8 +5,10 @@ import { tabla, reemplazarTabla, guardar } from './baseDatos'
 import { leerSesion } from './sesion'
 import { puede } from '../../config/permisos'
 import { prefijoCodigoLote, siguienteCodigoLote } from '../../utils/codigoLote'
+import { USUARIOS_DEMO } from './datosEjemplo'
 
 const TOTAL_PUESTOS = 27
+const ROLES_VALIDOS = ['programador', 'jefe_turno', 'jefe_seccion', 'jefe_procesos', 'operario', 'admin']
 
 class ErrorRpc extends Error {
   constructor(mensaje, codigo = 'P0001') {
@@ -282,6 +284,32 @@ const funciones = {
 
     Object.assign(nota, { texto, editado_at: new Date().toISOString() })
     return nota
+  },
+
+  listar_usuarios() {
+    exigir('usuarios:asignar_roles', 'gestionar usuarios')
+    const emails = new Map(USUARIOS_DEMO.map((u) => [u.id, u.email]))
+    return [...tabla('profiles')]
+      .map((p) => ({
+        id: p.id,
+        nombre: p.nombre,
+        email: emails.get(p.id) ?? null,
+        role: p.role,
+        created_at: p.created_at ?? null,
+        ultimo_acceso: p.ultimo_acceso ?? null,
+      }))
+      .sort((a, b) => (a.role != null) - (b.role != null) || a.nombre.localeCompare(b.nombre))
+  },
+
+  asignar_rol({ p_usuario_id, p_rol }) {
+    const usuario = exigir('usuarios:asignar_roles', 'asignar roles')
+    if (p_usuario_id === usuario.id) throw new ErrorRpc('No puedes cambiar tu propio rol.')
+    if (p_rol != null && !ROLES_VALIDOS.includes(p_rol)) throw new ErrorRpc(`Rol no válido: ${p_rol}.`)
+
+    const perfil = tabla('profiles').find((p) => p.id === p_usuario_id)
+    if (!perfil) throw new ErrorRpc('El usuario no existe.', 'P0002')
+    perfil.role = p_rol ?? null
+    return perfil
   },
 
   archivar_lote({ p_lote_id }) {

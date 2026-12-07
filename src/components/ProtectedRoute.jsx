@@ -1,8 +1,12 @@
 import { Navigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContexto'
+import { puede } from '../config/permisos'
+import SinRol from './SinRol'
 
-const ProtectedRoute = ({ children }) => {
-  const { session, cargando } = useAuth()
+// Solo con sesión; si se indica `permiso`, además hace falta tenerlo.
+// Sin permiso se vuelve al panel (que solo enseña lo que el rol puede ver).
+const ProtectedRoute = ({ children, permiso }) => {
+  const { session, profile, cargando } = useAuth()
 
   if (cargando) {
     return (
@@ -12,9 +16,9 @@ const ProtectedRoute = ({ children }) => {
     )
   }
 
-  if (!session) {
-    return <Navigate to="/login" replace />
-  }
+  if (!session) return <Navigate to="/login" replace />
+  if (!profile?.role) return <SinRol />
+  if (permiso && !puede(profile.role, permiso)) return <Navigate to="/" replace />
 
   return children
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, LogOut, Loader2, Plus } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContexto'
 import { supabase } from '../lib/supabaseClient'
 import PiezaCard from '../components/piezas/PiezaCard'
 import PiezaDetailModal from '../components/piezas/PiezaDetailModal'

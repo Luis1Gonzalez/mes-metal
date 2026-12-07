@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, LogOut, Loader2, Plus } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContexto'
+import { puede } from '../config/permisos'
+import { SECCIONES } from '../config/secciones'
 import { supabase } from '../lib/supabaseClient'
 import ChapaStockForm from '../components/chapa/ChapaStockForm'
 import ChapaStockTable from '../components/chapa/ChapaStockTable'
@@ -10,9 +12,15 @@ import RetalesAgrupados from '../components/chapa/RetalesAgrupados'
 
 const Chapa = () => {
   const navigate = useNavigate()
-  const { logout } = useAuth()
+  const { logout, profile } = useAuth()
+  const rol = profile?.role
+  const puedeGestionarStock = puede(rol, 'chapa:gestionar_stock')
+  const puedeGestionarRetales = puede(rol, 'chapa:gestionar_retales')
+  // Quien solo tiene esta sección (operario) no tiene panel al que volver
+  const tienePanel = SECCIONES.filter((s) => puede(rol, s.permiso)).length > 1
 
-  const [pestana, setPestana] = useState('stock')
+  // El operario de punzonadora trabaja sobre todo con retales
+  const [pestana, setPestana] = useState(rol === 'operario' ? 'retales' : 'stock')
 
   const [formatos, setFormatos] = useState([])
   const [cargandoStock, setCargandoStock] = useState(true)
@@ -145,9 +153,11 @@ const Chapa = () => {
       <header className="border-b border-slate-800 bg-slate-900/50 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link to="/" className="text-slate-400 hover:text-white transition-colors">
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
+            {tienePanel && (
+              <Link to="/" className="text-slate-400 hover:text-white transition-colors">
+                <ArrowLeft className="w-5 h-5" />
+              </Link>
+            )}
             <h1 className="text-xl font-bold text-white">Chapa</h1>
           </div>
 
@@ -195,6 +205,7 @@ const Chapa = () => {
             ) : (
               <>
                 <div className="flex justify-end mb-6">
+                  {puedeGestionarStock && (
                   <button
                     onClick={() => setMostrarFormularioStock(true)}
                     className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-500 rounded-lg transition-colors"
@@ -202,6 +213,7 @@ const Chapa = () => {
                     <Plus className="w-4 h-4" />
                     Agregar formato
                   </button>
+                  )}
                 </div>
 
                 {cargandoStock ? (
@@ -210,7 +222,7 @@ const Chapa = () => {
                     Cargando stock...
                   </div>
                 ) : (
-                  <ChapaStockTable formatos={formatos} onEliminar={handleEliminarFormato} />
+                  <ChapaStockTable formatos={formatos} onEliminar={puedeGestionarStock ? handleEliminarFormato : null} />
                 )}
               </>
             )}
@@ -228,6 +240,7 @@ const Chapa = () => {
             ) : (
               <>
                 <div className="flex justify-end mb-6">
+                  {puedeGestionarRetales && (
                   <button
                     onClick={() => setMostrarFormularioRetal(true)}
                     className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-teal-600 hover:bg-teal-500 rounded-lg transition-colors"
@@ -235,6 +248,7 @@ const Chapa = () => {
                     <Plus className="w-4 h-4" />
                     Nuevo
                   </button>
+                  )}
                 </div>
 
                 {cargandoRetales ? (
@@ -245,8 +259,8 @@ const Chapa = () => {
                 ) : (
                   <RetalesAgrupados
                     retales={retales}
-                    onEditarCantidad={handleEditarCantidadRetal}
-                    onEliminar={handleEliminarRetal}
+                    onEditarCantidad={puedeGestionarRetales ? handleEditarCantidadRetal : null}
+                    onEliminar={puedeGestionarRetales ? handleEliminarRetal : null}
                   />
                 )}
               </>

@@ -4,7 +4,7 @@ import { ArrowLeft, LogOut, Plus, Loader2, Archive, ArrowLeftCircle, CalendarDay
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authContexto'
 import { puede } from '../config/permisos'
 import { supabase } from '../lib/supabaseClient'
 import { useFases } from '../context/fasesContexto'

@@ -13,9 +13,20 @@ const esperar = () => new Promise((r) => setTimeout(r, RETARDO_MS))
 const copiar = (v) => JSON.parse(JSON.stringify(v))
 
 // Escrituras que en Supabase la RLS no permite (se hacen con funciones RPC)
-// Lecturas restringidas por la RLS (tabla -> acción de permisos necesaria)
+// Lecturas restringidas por la RLS (tabla -> acción de permisos necesaria),
+// igual que las políticas "ver" de supabase/migrations
 const LECTURA_RESTRINGIDA = {
+  lotes: 'seccion:lotes',
+  lote_fases_historial: 'seccion:lotes',
+  lote_involucrados: 'seccion:lotes',
+  fases_produccion: 'seccion:lotes',
   lote_notas: 'lote:notas',
+  incidencias: 'seccion:incidencias',
+  piezas_estandar: 'seccion:piezas',
+  herramientas: 'seccion:herramientas',
+  torreta_posiciones: 'seccion:herramientas',
+  chapas_stock: 'seccion:chapa',
+  chapas_retales: 'seccion:chapa',
 }
 
 const puedeLeer = (nombreTabla) => {
@@ -31,6 +42,7 @@ const SOLO_POR_RPC = {
   lote_fases_historial: ['insert', 'update', 'delete'],
   lote_involucrados: ['insert', 'update', 'delete'],
   lote_notas: ['insert', 'update', 'delete'],
+  profiles: ['insert', 'update', 'delete'],
 }
 
 // Proyecta las columnas pedidas, resolviendo embeds como

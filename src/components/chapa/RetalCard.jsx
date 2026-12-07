@@ -11,6 +11,7 @@ const RetalCard = ({ retal, onEditarCantidad, onEliminar }) => {
         <p className="text-slate-500">Cantidad: {retal.cantidad}</p>
       </div>
 
+      {onEliminar && (
       <div className="flex items-center gap-2">
         <button
           onClick={() => onEditarCantidad(retal)}
@@ -27,6 +28,7 @@ const RetalCard = ({ retal, onEditarCantidad, onEliminar }) => {
           Eliminar
         </button>
       </div>
+      )}
     </div>
   )
 }

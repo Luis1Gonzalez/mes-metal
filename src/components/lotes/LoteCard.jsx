@@ -3,7 +3,7 @@ import {
   Pencil, Check, X, Trash2, UserPlus, Users, CheckCircle2, FileText, PlayCircle, ArrowRightCircle,
   History, Archive, FileDown, Undo2, MessageSquare, GripVertical,
 } from 'lucide-react'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/authContexto'
 import { puede, esProgramadorDelLote, puedeEditarCodigoLote } from '../../config/permisos'
 import { useFases } from '../../context/fasesContexto'
 import { generarInformeLotePdf } from '../../utils/generarInformeLotePdf'

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { useAuth } from './AuthContext'
+import { useAuth } from './authContexto'
 import { FasesContext } from './fasesContexto'
 
 export function FasesProvider({ children }) {

@@ -3,7 +3,7 @@
 import { desde } from './consulta'
 import { crearStorage } from './archivos'
 import { USUARIOS_DEMO, PASSWORD_DEMO } from './datosEjemplo'
-import { restaurarDatosEjemplo } from './baseDatos'
+import { restaurarDatosEjemplo, tabla, guardar } from './baseDatos'
 import { CLAVE_SESION, leerSesion } from './sesion'
 import { ejecutarRpc } from './rpc'
 
@@ -30,6 +30,11 @@ const auth = {
       return { data: { session: null }, error: { message: 'Invalid login credentials' } }
     }
     const sesion = { user: { id: usuario.id, email: usuario.email }, access_token: 'demo' }
+    const perfil = tabla('profiles').find((p) => p.id === usuario.id)
+    if (perfil) {
+      perfil.ultimo_acceso = new Date().toISOString()
+      guardar()
+    }
     localStorage.setItem(CLAVE_SESION, JSON.stringify(sesion))
     notificar('SIGNED_IN', sesion)
     return { data: { session: sesion }, error: null }

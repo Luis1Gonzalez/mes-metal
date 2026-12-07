@@ -1,48 +1,17 @@
-import { Link, useNavigate } from 'react-router-dom'
-import { AlertTriangle, Wrench, Package, LogOut, FileStack, Layers } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { LogOut } from 'lucide-react'
+import { useAuth } from '../context/authContexto'
+import { puede, ROLES } from '../config/permisos'
+import { SECCIONES } from '../config/secciones'
 
 const Dashboard = () => {
   const navigate = useNavigate()
   const { logout, profile } = useAuth()
 
-  const secciones = [
-    {
-      nombre: 'Incidencias',
-      ruta: '/incidencias',
-      icono: AlertTriangle,
-      descripcion: 'Gestión de incidencias',
-      color: 'from-amber-500 to-orange-600',
-    },
-    {
-      nombre: 'Herramientas',
-      ruta: '/herramientas',
-      icono: Wrench,
-      descripcion: 'Torreta e inventario de punzones y matrices',
-      color: 'from-blue-500 to-blue-700',
-    },
-    {
-      nombre: 'Lotes',
-      ruta: '/lotes',
-      icono: Package,
-      descripcion: 'Gestión de lotes de trabajo',
-      color: 'from-emerald-500 to-emerald-700',
-    },
-    {
-      nombre: 'Piezas Estándar',
-      ruta: '/piezas-estandar',
-      icono: FileStack,
-      descripcion: 'Piezas frecuentes, planos y programas CNC',
-      color: 'from-purple-500 to-purple-700',
-    },
-    {
-      nombre: 'Chapa',
-      ruta: '/chapa',
-      icono: Layers,
-      descripcion: 'Stock de formatos y retales de chapa',
-      color: 'from-teal-500 to-teal-700',
-    },
-  ]
+  const secciones = SECCIONES.filter((s) => puede(profile?.role, s.permiso))
+
+  // Si el rol solo tiene una sección (p. ej. el operario: Chapa), se entra directamente
+  if (secciones.length === 1) return <Navigate to={secciones[0].ruta} replace />
 
   const handleLogout = async () => {
     await logout()
@@ -64,7 +33,9 @@ const Dashboard = () => {
 
           <div className="flex items-center gap-4">
             {profile?.nombre && (
-              <span className="text-sm text-slate-400">{profile.nombre}</span>
+              <span className="text-sm text-slate-400">
+                {profile.nombre} <span className="text-slate-600">· {ROLES[profile.role]}</span>
+              </span>
             )}
 
             <button

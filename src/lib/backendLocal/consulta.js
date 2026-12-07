@@ -137,6 +137,11 @@ class Consulta {
   like(c, v) { return this.filtro(c, 'like', v) }
   ilike(c, v) { return this.filtro(c, 'ilike', v) }
 
+  not(columna, operador, valor) {
+    this.filtros.push((fila) => !cumple(fila, columna, operador, valor))
+    return this
+  }
+
   or(expresion) {
     this.filtros.push(compilarLogico(expresion, 'or'))
     return this

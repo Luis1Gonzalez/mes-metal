@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, LogOut, Plus, Loader2, Archive, ArrowLeftCircle, CalendarDays } from 'lucide-react'
+import { ArrowLeft, LogOut, Plus, Loader2, Archive, ArrowLeftCircle, CalendarDays, FileBarChart } from 'lucide-react'
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -15,6 +15,7 @@ import FiltrosLotes from '../components/lotes/FiltrosLotes'
 import { prefijoCodigoLote, siguienteCodigoLote } from '../utils/codigoLote'
 import { filtrarLotes, FILTROS_VACIOS } from '../utils/filtrosLotes'
 import { semanaISO } from '../utils/fechas'
+import { generarInformeProduccionPdf } from '../utils/generarInformeProduccionPdf'
 
 const DIAS_ANTES_DE_ARCHIVAR = 30
 
@@ -70,7 +71,8 @@ const Lotes = () => {
   const navigate = useNavigate()
   const [parametros] = useSearchParams()
   const { logout, profile } = useAuth()
-  const { nombres: nombresFases, nombreVisible } = useFases()
+  const catalogoFases = useFases()
+  const { nombres: nombresFases, nombreVisible } = catalogoFases
 
   const [lotes, setLotes] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -80,6 +82,7 @@ const Lotes = () => {
   const [loteAFinalizar, setLoteAFinalizar] = useState(null)
   const [filtros, setFiltros] = useState(FILTROS_VACIOS)
   const [destacado, setDestacado] = useState(parametros.get('lote'))
+  const [generandoInforme, setGenerandoInforme] = useState(false)
   const refsTarjetas = useRef(new Map())
 
   const rol = profile?.role
@@ -255,6 +258,38 @@ const Lotes = () => {
     await ejecutar('reordenar_lotes', { p_ids: nuevoOrden }, 'No se pudo cambiar la prioridad')
   }
 
+  // Informe de producción: consulta propia (sin los filtros del tablero) con
+  // todos los lotes en producción y la fecha de entrada en su fase actual
+  const handleInformeProduccion = async () => {
+    setGenerandoInforme(true)
+    const fechaDatos = new Date()
+    const { data, error } = await supabase
+      .from('lotes')
+      .select('codigo, fase_actual, prioridad, programador:profiles!programador_id(nombre), historial:lote_fases_historial(fase, fecha_cambio)')
+      .eq('estado', 'programado')
+      .eq('archivado', false)
+      .not('fase_actual', 'is', null)
+      .order('prioridad', { ascending: true })
+
+    if (error) {
+      alert(`No se pudo generar el informe: ${error.message}`)
+    } else {
+      const enProduccion = data.map((l) => ({
+        codigo: l.codigo,
+        fase_actual: l.fase_actual,
+        prioridad: l.prioridad,
+        programador_nombre: l.programador?.nombre ?? null,
+        desde: l.historial
+          .filter((h) => h.fase === l.fase_actual)
+          .map((h) => h.fecha_cambio)
+          .sort()
+          .at(-1),
+      }))
+      generarInformeProduccionPdf(enProduccion, catalogoFases, fechaDatos)
+    }
+    setGenerandoInforme(false)
+  }
+
   const puestosOcupados = lotes.filter((l) => l.puesto != null).map((l) => l.puesto)
 
   const registrarRef = (id) => (nodo) => {
@@ -313,7 +348,18 @@ const Lotes = () => {
           />
         ) : (
           <>
-            <div className="flex justify-end gap-3 mb-5">
+            <div className="flex flex-wrap justify-end gap-3 mb-5">
+              {!vistaArchivados && puede(rol, 'lote:informe_produccion') && (
+                <button
+                  onClick={handleInformeProduccion}
+                  disabled={generandoInforme}
+                  className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 rounded-lg transition-colors mr-auto"
+                >
+                  {generandoInforme ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileBarChart className="w-4 h-4" />}
+                  Informe de producción
+                </button>
+              )}
+
               <button
                 onClick={() => setVistaArchivados((prev) => !prev)}
                 className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"

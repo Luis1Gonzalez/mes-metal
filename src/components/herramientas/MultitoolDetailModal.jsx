@@ -33,11 +33,12 @@ const MultitoolDetailModal = ({ numeroEstacion, subPosiciones, onClose }) => {
                     : 'border-dashed border-slate-700 text-slate-600'
                   }`}
               >
-                <span className="text-[10px] px-1 truncate max-w-full">
+                <span className="text-[10px] px-1 truncate max-w-full" title={pos.medida_herramienta ?? undefined}>
                   {pos.codigo_herramienta || '—'}
                 </span>
               </div>
               <span className="text-xs text-slate-500">{pos.numero_estacion}</span>
+              {pos.medida_herramienta && <span className="text-[10px] text-slate-600 -mt-1">{pos.medida_herramienta}</span>}
             </div>
           ))}
         </div>

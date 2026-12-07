@@ -349,6 +349,42 @@ const funciones = {
     return retal
   },
 
+  guardar_torreta({ p_posiciones }) {
+    exigir('seccion:herramientas', 'editar la torreta')
+    if (!Array.isArray(p_posiciones)) throw new ErrorRpc('Formato de posiciones no válido.')
+
+    const posiciones = tabla('torreta_posiciones')
+    const herramientas = tabla('herramientas')
+    if (p_posiciones.some((c) => !posiciones.some((p) => p.id === c.id))) {
+      throw new ErrorRpc('Alguna posición de la torreta no existe.', 'P0002')
+    }
+    if (p_posiciones.some((c) => c.herramienta_id && herramientas.find((h) => h.id === c.herramienta_id)?.tipo !== 'punzon')) {
+      throw new ErrorRpc('Solo se pueden montar punzones del inventario.')
+    }
+
+    // Se comprueba con todos los cambios aplicados (todo o nada)
+    const cambios = new Map(p_posiciones.map((c) => [c.id, c]))
+    const resultado = posiciones.map((p) => {
+      const c = cambios.get(p.id)
+      return c
+        ? { ...p, tipo: String(c.tipo ?? '').trim() || null, es_index: Boolean(c.es_index), herramienta_id: c.herramienta_id || null }
+        : p
+    })
+    const montados = new Map()
+    resultado.forEach((p) => p.herramienta_id && montados.set(p.herramienta_id, (montados.get(p.herramienta_id) ?? 0) + 1))
+    const exceso = herramientas
+      .filter((h) => (montados.get(h.id) ?? 0) > h.stock)
+      .sort((a, b) => a.codigo.localeCompare(b.codigo))[0]
+    if (exceso) {
+      throw new ErrorRpc(
+        `No hay unidades suficientes de ${exceso.codigo}: ${exceso.stock} en stock y ${montados.get(exceso.id)} posiciones.`
+      )
+    }
+
+    reemplazarTabla('torreta_posiciones', resultado)
+    return null
+  },
+
   archivar_lote({ p_lote_id }) {
     exigir('lote:archivar', 'archivar lotes')
     const lote = buscarLote(p_lote_id)

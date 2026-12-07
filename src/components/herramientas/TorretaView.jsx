@@ -50,6 +50,7 @@ const TorretaView = ({ posiciones, onVerMultitool }) => {
             className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
           >
             <div
+              title={pos?.codigo_herramienta ? `${pos.codigo_herramienta}${pos.medida_herramienta ? ` · ${pos.medida_herramienta}` : ''}` : 'Vacía'}
               className={`w-14 h-14 rounded-full border-2 flex flex-col items-center justify-center text-center
                 ${vacia
                   ? 'border-dashed border-slate-700 text-slate-600'

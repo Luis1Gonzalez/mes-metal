@@ -212,10 +212,13 @@ export const crearDatosEjemplo = () => {
 
   const herramientas = [
     ['punzon', 'P-RD-10', 'Redondo', 'Ø10', 4, 2, 'Armario A1'],
-    ['punzon', 'P-RD-6', 'Redondo', 'Ø6', 1, 2, 'Armario A1'],
+    ['punzon', 'P-RD-6', 'Redondo', 'Ø6', 2, 3, 'Armario A1'],
     ['punzon', 'P-CU-20', 'Cuadrado', '20x20', 3, 1, 'Armario A2'],
     ['punzon', 'P-OB-30', 'Oblongo', '30x8', 2, 1, 'Armario A2'],
-    ['punzon', 'P-RE-50', 'Rectangular', '50x5', 0, 1, 'Armario A3'],
+    ['punzon', 'P-RE-50', 'Rectangular', '50x5', 1, 1, 'Armario A3'],
+    ['punzon', 'P-RD-3', 'Redondo (multitool)', 'Ø3', 2, 1, 'Cajón MT'],
+    ['punzon', 'P-RD-4', 'Redondo (multitool)', 'Ø4', 2, 1, 'Cajón MT'],
+    ['punzon', 'P-RD-5', 'Redondo (multitool)', 'Ø5', 1, 1, 'Cajón MT'],
     ['matriz', 'M-RD-10', 'Redonda', 'Ø10,2', 3, 2, 'Armario B1'],
     ['matriz', 'M-RD-6', 'Redonda', 'Ø6,2', 2, 2, 'Armario B1'],
     ['matriz', 'M-CU-20', 'Cuadrada', '20,2x20,2', 2, 1, 'Armario B2'],
@@ -225,10 +228,12 @@ export const crearDatosEjemplo = () => {
   }))
 
   const tipoEstacion = (n) => (n % 5 === 0 ? 'C' : n % 2 === 0 ? 'B' : 'A')
+  // Punzones montados (nunca más posiciones que unidades en stock)
   const ocupadas = {
     1: 'P-RD-10', 2: 'P-CU-20', 3: 'P-OB-30', 5: 'P-RE-50', 6: 'P-RD-6',
-    8: 'P-RD-10', 10: 'P-CU-20', 13: 'P-OB-30', 17: 'P-RD-6', 20: 'P-RE-50',
+    8: 'P-RD-10', 10: 'P-CU-20', 13: 'P-OB-30', 17: 'P-RD-6',
   }
+  const idPunzon = (codigo) => (codigo ? herramientas.find((h) => h.codigo === codigo).id : null)
 
   const torreta_posiciones = []
   for (let n = 1; n <= 20; n++) {
@@ -237,13 +242,13 @@ export const crearDatosEjemplo = () => {
       for (let s = 1; s <= subposiciones; s++) {
         torreta_posiciones.push({
           id: id('torr'), numero_estacion: `${n}-${s}`, tipo: 'MT', es_index: false,
-          codigo_herramienta: s <= (n === 11 ? 2 : 3) ? `P-RD-${s + 2}` : null,
+          herramienta_id: s <= (n === 11 ? 2 : 3) ? idPunzon(`P-RD-${s + 2}`) : null,
         })
       }
     } else {
       torreta_posiciones.push({
         id: id('torr'), numero_estacion: String(n), tipo: tipoEstacion(n),
-        es_index: n === 5 || n === 20, codigo_herramienta: ocupadas[n] ?? null,
+        es_index: n === 5 || n === 20, herramienta_id: idPunzon(ocupadas[n]),
       })
     }
   }

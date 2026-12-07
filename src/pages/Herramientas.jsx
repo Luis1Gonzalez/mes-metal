@@ -28,9 +28,18 @@ const Herramientas = () => {
     setCargandoTorreta(true)
     const { data, error } = await supabase
       .from('torreta_posiciones')
-      .select('*')
+      .select('*, herramienta:herramientas!herramienta_id(id, codigo, medida, descripcion)')
 
-    if (!error) setPosiciones(data)
+    // La vista muestra el código y la medida del punzón montado
+    if (!error) {
+      setPosiciones(
+        data.map((p) => ({
+          ...p,
+          codigo_herramienta: p.herramienta?.codigo ?? null,
+          medida_herramienta: p.herramienta?.medida ?? null,
+        }))
+      )
+    }
     setCargandoTorreta(false)
   }
 
@@ -63,28 +72,31 @@ const Herramientas = () => {
     setMultitoolSeleccionado({ numero, subPosiciones })
   }
 
+  // Toda la torreta de una vez: el servidor valida que sean punzones y que
+  // haya unidades libres; si algo falla no se guarda nada
   const handleGuardarTorreta = async (filas) => {
-    const actualizaciones = filas.map((fila) =>
-      supabase
-        .from('torreta_posiciones')
-        .update({
-          tipo: fila.tipo.trim() || null,
-          es_index: fila.es_index,
-          codigo_herramienta: fila.codigo_herramienta.trim() || null,
-        })
-        .eq('id', fila.id)
-    )
+    const { error } = await supabase.rpc('guardar_torreta', {
+      p_posiciones: filas.map(({ id, tipo, es_index, herramienta_id }) => ({
+        id,
+        tipo,
+        es_index,
+        herramienta_id: herramienta_id || null,
+      })),
+    })
 
-    const resultados = await Promise.all(actualizaciones)
-    const huboError = resultados.some((r) => r.error)
-
-    if (huboError) {
-      alert('Algunas estaciones no se pudieron actualizar. Revisa e inténtalo de nuevo.')
-    } else {
-      setMostrarEdicionTorreta(false)
-      await cargarTorreta()
+    if (error) {
+      alert(`No se pudo guardar la torreta: ${error.message}`)
+      return
     }
+    setMostrarEdicionTorreta(false)
+    await cargarTorreta()
   }
+
+  // En qué posiciones de la torreta está montado cada punzón
+  const montajes = posiciones.reduce((acc, p) => {
+    if (p.herramienta_id) acc.set(p.herramienta_id, [...(acc.get(p.herramienta_id) ?? []), p.numero_estacion])
+    return acc
+  }, new Map())
 
   const handleGuardarHerramienta = async (datos) => {
     const esEdicion = formularioActivo && formularioActivo !== 'nuevo'
@@ -99,7 +111,8 @@ const Herramientas = () => {
     }
 
     setFormularioActivo(null)
-    await cargarInventario()
+    // La torreta también: al borrar un punzón, sus posiciones quedan vacías
+    await Promise.all([cargarInventario(), cargarTorreta()])
   }
 
   const handleEliminarHerramienta = async (id) => {
@@ -113,7 +126,8 @@ const Herramientas = () => {
       return
     }
 
-    await cargarInventario()
+    // La torreta también: al borrar un punzón, sus posiciones quedan vacías
+    await Promise.all([cargarInventario(), cargarTorreta()])
   }
 
   return (
@@ -212,6 +226,7 @@ const Herramientas = () => {
                 ) : (
                   <InventarioTable
                     herramientas={herramientas}
+                    montajes={montajes}
                     onEditar={setFormularioActivo}
                     onEliminar={handleEliminarHerramienta}
                   />
@@ -225,6 +240,7 @@ const Herramientas = () => {
       {mostrarEdicionTorreta && (
         <TorretaEditModal
           posiciones={posiciones}
+          punzones={herramientas.filter((h) => h.tipo === 'punzon')}
           onClose={() => setMostrarEdicionTorreta(false)}
           onGuardar={handleGuardarTorreta}
         />

@@ -3,8 +3,8 @@ import { crearDatosEjemplo } from './datosEjemplo'
 import { borrarTodosLosArchivos } from './archivos'
 
 // Cambiar la versión cuando cambien los datos de ejemplo, para que se recarguen
-const CLAVE = 'pp-demo-db-v7'
-const CLAVES_ANTIGUAS = ['pp-demo-db-v1', 'pp-demo-db-v2', 'pp-demo-db-v3', 'pp-demo-db-v4', 'pp-demo-db-v5', 'pp-demo-db-v6']
+const CLAVE = 'pp-demo-db-v8'
+const CLAVES_ANTIGUAS = ['pp-demo-db-v1', 'pp-demo-db-v2', 'pp-demo-db-v3', 'pp-demo-db-v4', 'pp-demo-db-v5', 'pp-demo-db-v6', 'pp-demo-db-v7']
 
 let tablas = null
 
@@ -50,6 +50,12 @@ export const RELACIONES = {
   lotes: { profiles: 'creado_por' },
   lote_involucrados: { lotes: 'lote_id', profiles: 'usuario_id' },
   lote_notas: { lotes: 'lote_id', profiles: 'autor_id' },
+  torreta_posiciones: { herramientas: 'herramienta_id' },
+}
+
+// Al borrar una fila de la clave, estas columnas que la apuntan pasan a null
+export const PONER_A_NULL = {
+  herramientas: [['torreta_posiciones', 'herramienta_id']],
 }
 
 // Borrados en cascada: al borrar una fila de la clave, se borran las filas hijas

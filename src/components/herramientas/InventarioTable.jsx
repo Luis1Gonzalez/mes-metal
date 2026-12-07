@@ -1,6 +1,6 @@
 import { Pencil, Trash2, AlertTriangle } from 'lucide-react'
 
-const InventarioTable = ({ herramientas, onEditar, onEliminar }) => {
+const InventarioTable = ({ herramientas, montajes = new Map(), onEditar, onEliminar }) => {
   if (herramientas.length === 0) {
     return (
       <div className="text-center py-16">
@@ -20,6 +20,7 @@ const InventarioTable = ({ herramientas, onEditar, onEliminar }) => {
             <th className="pb-3 pr-4">Medida</th>
             <th className="pb-3 pr-4">Stock</th>
             <th className="pb-3 pr-4">Ubicación</th>
+            <th className="pb-3 pr-4">En torreta</th>
             <th className="pb-3"></th>
           </tr>
         </thead>
@@ -50,6 +51,18 @@ const InventarioTable = ({ herramientas, onEditar, onEliminar }) => {
                   </span>
                 </td>
                 <td className="py-3 pr-4 text-slate-400">{h.ubicacion || '—'}</td>
+                <td className="py-3 pr-4">
+                  {montajes.get(h.id)?.length ? (
+                    <span
+                      className={`text-xs ${montajes.get(h.id).length > h.stock ? 'text-red-400' : 'text-sky-300'}`}
+                      title={`Montado en ${montajes.get(h.id).length} de ${h.stock} unidades`}
+                    >
+                      {montajes.get(h.id).join(', ')}
+                    </span>
+                  ) : (
+                    <span className="text-slate-600">—</span>
+                  )}
+                </td>
                 <td className="py-3">
                   <div className="flex items-center gap-2">
                     <button

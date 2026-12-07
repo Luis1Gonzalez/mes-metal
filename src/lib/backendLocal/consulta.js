@@ -1,7 +1,7 @@
 // Constructor de consultas compatible con la parte de supabase-js que usa la app:
 // from(t).select(cols).eq().neq().in().is().gt().gte().lt().lte().like().ilike().or().order().limit().single()
 // from(t).insert(obj | obj[]), .update(obj).eq(...), .delete().eq(...)
-import { tabla, reemplazarTabla, guardar, RELACIONES, CASCADAS, valoresPorDefecto } from './baseDatos'
+import { tabla, reemplazarTabla, guardar, RELACIONES, CASCADAS, PONER_A_NULL, valoresPorDefecto } from './baseDatos'
 import { cumple, compilarLogico, separarNivelSuperior, compararParaOrden } from './filtros'
 import { refsAUrls, urlsARefs } from './archivos'
 import { leerSesion } from './sesion'
@@ -44,6 +44,7 @@ const SOLO_POR_RPC = {
   lote_notas: ['insert', 'update', 'delete'],
   profiles: ['insert', 'update', 'delete'],
   chapas_retales: ['insert', 'update'],
+  torreta_posiciones: ['insert', 'update', 'delete'],
 }
 
 // Proyecta las columnas pedidas, resolviendo embeds como
@@ -217,6 +218,11 @@ class Consulta {
       reemplazarTabla(this.nombreTabla, filas.filter((f) => !ids.has(f.id)))
       for (const [hija, fk] of CASCADAS[this.nombreTabla] ?? []) {
         reemplazarTabla(hija, tabla(hija).filter((f) => !ids.has(f[fk])))
+      }
+      for (const [otra, fk] of PONER_A_NULL[this.nombreTabla] ?? []) {
+        tabla(otra).forEach((f) => {
+          if (ids.has(f[fk])) f[fk] = null
+        })
       }
       guardar()
     } else {

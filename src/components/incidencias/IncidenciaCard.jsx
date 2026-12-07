@@ -15,7 +15,7 @@ const IncidenciaCard = ({ incidencia, onClick }) => {
     >
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-white truncate">{incidencia.lote_codigo}</p>
+          <p className="text-sm font-semibold text-slate-50 truncate">{incidencia.lote_codigo}</p>
           <p className="text-xs text-slate-500 mt-0.5">
             {formatearFecha(incidencia.fecha_reporte)} · {incidencia.reportado_por}
           </p>

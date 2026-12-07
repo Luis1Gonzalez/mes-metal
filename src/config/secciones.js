@@ -1,6 +1,6 @@
 // Secciones de la app: el panel principal y las rutas salen de esta lista,
 // así que una sección solo se ve y solo se puede abrir si el rol tiene su permiso.
-import { AlertTriangle, Wrench, Package, FileStack, Layers, Users, ShoppingCart } from 'lucide-react'
+import { AlertTriangle, Wrench, Package, FileStack, Layers, Users, ShoppingCart, Factory } from 'lucide-react'
 
 export const SECCIONES = [
   {
@@ -47,6 +47,15 @@ export const SECCIONES = [
     descripcion: 'Stock de formatos y retales de chapa',
     color: 'from-teal-500 to-teal-700',
     permiso: 'seccion:chapa',
+  },
+  {
+    clave: 'paneladora',
+    nombre: 'Paneladora',
+    ruta: '/paneladora',
+    icono: Factory,
+    descripcion: 'Programas e incidencias de la paneladora (en construcción)',
+    color: 'from-indigo-500 to-indigo-700',
+    permiso: 'seccion:paneladora',
   },
   {
     clave: 'consumibles',

@@ -196,9 +196,12 @@ const Lotes = () => {
   }
 
   const handleAvanzarFase = async (lote) => {
-    const siguienteFase = nombresFases[nombresFases.indexOf(lote.fase_actual) + 1]
+    const indice = nombresFases.indexOf(lote.fase_actual)
+    const siguienteFase = nombresFases[indice + 1]
     const confirmado = window.confirm(
-      siguienteFase
+      indice === 0 && siguienteFase
+        ? `¿Empezar "${nombreVisible(siguienteFase)}" con el lote ${lote.codigo}?`
+        : siguienteFase
         ? `¿Marcar "${nombreVisible(lote.fase_actual)}" como finalizada? El lote pasará a la fase "${nombreVisible(siguienteFase)}".`
         : `¿Confirmas que el lote ${lote.codigo} completó "${nombreVisible(lote.fase_actual)}" y finaliza todo el proceso?`
     )
@@ -315,10 +318,10 @@ const Lotes = () => {
       <header className="border-b border-slate-800 bg-slate-900/50 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <Link to="/" className="text-slate-400 hover:text-white transition-colors">
+            <Link to="/" className="text-slate-400 hover:text-slate-50 transition-colors">
               <ArrowLeft className="w-5 h-5" />
             </Link>
-            <h1 className="text-xl font-bold text-white">{vistaArchivados ? 'Lotes archivados' : 'Lotes'}</h1>
+            <h1 className="text-xl font-bold text-slate-50">{vistaArchivados ? 'Lotes archivados' : 'Lotes'}</h1>
             <span
               title={`Semana ISO ${semana} de ${anio}`}
               className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-slate-300 bg-slate-800 rounded-full"
@@ -332,7 +335,7 @@ const Lotes = () => {
             {profile?.nombre && <span className="text-sm text-slate-400">{profile.nombre}</span>}
             <button
               onClick={handleLogout}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
+              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
             >
               <LogOut className="w-4 h-4" />
               Salir
@@ -355,7 +358,7 @@ const Lotes = () => {
                 <button
                   onClick={handleInformeProduccion}
                   disabled={generandoInforme}
-                  className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 rounded-lg transition-colors mr-auto"
+                  className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 rounded-lg transition-colors mr-auto"
                 >
                   {generandoInforme ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileBarChart className="w-4 h-4" />}
                   Informe de producción
@@ -364,7 +367,7 @@ const Lotes = () => {
 
               <button
                 onClick={() => setVistaArchivados((prev) => !prev)}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
+                className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
               >
                 {vistaArchivados ? <ArrowLeftCircle className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
                 {vistaArchivados ? 'Volver a lotes activos' : 'Ver archivados'}

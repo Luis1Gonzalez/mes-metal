@@ -11,7 +11,7 @@ const obtenerFechaLocalHoy = () => {
 }
 
 const campo =
-  'w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600'
+  'w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600'
 const etiqueta = 'block text-sm font-medium text-slate-300 mb-1.5'
 
 // Selector de ingeniero del catálogo. Los desactivados solo aparecen si ya
@@ -84,7 +84,7 @@ const IncidenciaForm = ({
 
   return (
     <form onSubmit={handleSubmit} className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
-      <h2 className="text-lg font-bold text-white">{editando ? 'Editar incidencia' : 'Nueva incidencia'}</h2>
+      <h2 className="text-lg font-bold text-slate-50">{editando ? 'Editar incidencia' : 'Nueva incidencia'}</h2>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
@@ -117,7 +117,7 @@ const IncidenciaForm = ({
             <button
               type="button"
               onClick={onGestionarIngenieros}
-              className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
+              className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-50 transition-colors"
             >
               <Settings2 className="w-3.5 h-3.5" /> Gestionar el catálogo de ingenieros
             </button>
@@ -203,7 +203,7 @@ const IncidenciaForm = ({
       </div>
 
       <div className="flex justify-end gap-3 pt-2">
-        <button type="button" onClick={onCancel} className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors">
+        <button type="button" onClick={onCancel} className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 transition-colors">
           Cancelar
         </button>
         <button

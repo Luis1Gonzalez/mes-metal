@@ -40,7 +40,7 @@ const Dato = ({ etiqueta, children, title }) => (
 )
 
 const botonBase = 'flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors'
-const botonSecundario = `${botonBase} text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 disabled:opacity-50`
+const botonSecundario = `${botonBase} text-slate-300 hover:text-slate-50 bg-slate-800 hover:bg-slate-700 disabled:opacity-50`
 
 const LoteCard = forwardRef(function LoteCard(
   {
@@ -70,6 +70,14 @@ const LoteCard = forwardRef(function LoteCard(
   const puedeEditarCodigo = puedeEditarCodigoLote(rol, lote, user?.id)
   const puedeDeshacer = tieneHistorialDeFases && !lote.archivado && puede(rol, 'lote:deshacer_fase')
   const veNotas = puede(rol, 'lote:notas')
+
+  // Texto del botón de avance: en la primera fase (lanzado, aún sin empezar)
+  // es "Empezar <siguiente>"; en las demás, "Finalizar <actual>"
+  const indiceFase = fases.nombres.indexOf(lote.fase_actual)
+  const textoAvance =
+    indiceFase === 0 && fases.nombres[1]
+      ? `Empezar ${fases.nombreVisible(fases.nombres[1])}`
+      : `Finalizar ${fases.nombreVisible(lote.fase_actual)}`
 
   const handleGuardarCodigo = async (e) => {
     e.preventDefault()
@@ -143,18 +151,18 @@ const LoteCard = forwardRef(function LoteCard(
                   value={codigoEditado}
                   onChange={(e) => setCodigoEditado(e.target.value)}
                   onKeyDown={(e) => e.key === 'Escape' && setEditandoCodigo(false)}
-                  className="min-w-0 w-40 bg-slate-950 border border-slate-700 text-sm text-white rounded-md px-2 py-0.5 focus:outline-none focus:border-slate-500"
+                  className="min-w-0 w-40 bg-slate-950 border border-slate-700 text-sm text-slate-50 rounded-md px-2 py-0.5 focus:outline-none focus:border-slate-500"
                 />
                 <button type="submit" disabled={guardandoCodigo} title="Guardar" className="p-1 text-emerald-400 hover:text-emerald-300 disabled:opacity-50">
                   <Check className="w-4 h-4" />
                 </button>
-                <button type="button" onClick={() => setEditandoCodigo(false)} title="Cancelar" className="p-1 text-slate-400 hover:text-white">
+                <button type="button" onClick={() => setEditandoCodigo(false)} title="Cancelar" className="p-1 text-slate-400 hover:text-slate-50">
                   <X className="w-4 h-4" />
                 </button>
               </form>
             ) : (
               <>
-                <p className="text-sm font-semibold text-white truncate">{lote.codigo}</p>
+                <p className="text-sm font-semibold text-slate-50 truncate">{lote.codigo}</p>
                 {puedeEditarCodigo && (
                   <button
                     onClick={() => {
@@ -282,7 +290,7 @@ const LoteCard = forwardRef(function LoteCard(
               className={`${botonBase} text-white bg-purple-600 hover:bg-purple-500 disabled:bg-slate-700 ml-auto`}
             >
               <ArrowRightCircle className="w-3.5 h-3.5" />
-              {avanzando ? 'Guardando...' : `Finalizar ${fases.nombreVisible(lote.fase_actual)}`}
+              {avanzando ? 'Guardando...' : textoAvance}
             </button>
           )}
 

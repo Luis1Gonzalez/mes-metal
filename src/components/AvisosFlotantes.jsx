@@ -63,11 +63,11 @@ const AvisosFlotantes = () => {
                 cerrar(aviso.id)
                 navigate('/consumibles')
               }}
-              className="flex-1 text-left text-sm text-slate-100 hover:text-white"
+              className="flex-1 text-left text-sm text-slate-100 hover:text-slate-50"
             >
               {aviso.mensaje}
             </button>
-            <button onClick={() => cerrar(aviso.id)} title="Cerrar" className="text-slate-500 hover:text-white">
+            <button onClick={() => cerrar(aviso.id)} title="Cerrar" className="text-slate-500 hover:text-slate-50">
               <X className="w-4 h-4" />
             </button>
           </div>

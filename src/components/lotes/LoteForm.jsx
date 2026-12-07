@@ -24,7 +24,7 @@ const LoteForm = ({ obtenerCodigoPropuesto, onSubmit, onCancel }) => {
         <p className="block text-sm font-medium text-slate-300 mb-1.5">Código previsto</p>
         <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 min-h-9.5">
           {codigoPropuesto ? (
-            <span className="text-sm font-mono font-semibold text-white">{codigoPropuesto}</span>
+            <span className="text-sm font-mono font-semibold text-slate-50">{codigoPropuesto}</span>
           ) : (
             <Loader2 className="w-4 h-4 text-slate-500 animate-spin" />
           )}
@@ -39,7 +39,7 @@ const LoteForm = ({ obtenerCodigoPropuesto, onSubmit, onCancel }) => {
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
+          className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 transition-colors"
         >
           Cancelar
         </button>

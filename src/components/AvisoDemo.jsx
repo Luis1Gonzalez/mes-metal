@@ -15,7 +15,7 @@ const AvisoDemo = () => {
   }
 
   return (
-    <div className="fixed bottom-3 right-3 z-40 flex items-center gap-3 px-3 py-2 text-xs text-amber-200 bg-slate-900/95 border border-amber-600/40 rounded-lg shadow-lg">
+    <div className="fixed bottom-3 right-16 z-40 flex items-center gap-3 px-3 py-2 text-xs text-amber-200 print:hidden bg-slate-900/95 border border-amber-600/40 rounded-lg shadow-lg">
       <span>
         <strong className="font-semibold">Versión demo</strong> · los datos se guardan solo en este navegador
       </span>

@@ -219,15 +219,15 @@ const Incidencias = () => {
       <header className="border-b border-slate-800 bg-slate-900/50 backdrop-blur-sm print:hidden">
         <div className="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link to="/" className="text-slate-400 hover:text-white transition-colors">
+            <Link to="/" className="text-slate-400 hover:text-slate-50 transition-colors">
               <ArrowLeft className="w-5 h-5" />
             </Link>
-            <h1 className="text-xl font-bold text-white">Incidencias</h1>
+            <h1 className="text-xl font-bold text-slate-50">Incidencias</h1>
           </div>
 
           <button
             onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
           >
             <LogOut className="w-4 h-4" />
             Salir
@@ -262,7 +262,7 @@ const Incidencias = () => {
                 <button
                   onClick={() => exportarCSV(incidenciasFiltradas)}
                   disabled={incidenciasFiltradas.length === 0}
-                  className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors"
                 >
                   <Download className="w-4 h-4" />
                   Exportar CSV
@@ -302,7 +302,7 @@ const Incidencias = () => {
 
         {guardando && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="flex items-center gap-2 text-white bg-slate-900 border border-slate-800 rounded-lg px-5 py-3">
+            <div className="flex items-center gap-2 text-slate-50 bg-slate-900 border border-slate-800 rounded-lg px-5 py-3">
               <Loader2 className="w-5 h-5 animate-spin" />
               Guardando incidencia...
             </div>

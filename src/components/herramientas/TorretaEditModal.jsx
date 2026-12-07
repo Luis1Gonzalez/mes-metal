@@ -9,7 +9,7 @@ const compararEstaciones = (a, b) => {
 }
 
 const campo =
-  'bg-slate-950 border border-slate-800 text-xs text-white rounded-lg px-2 py-1.5 focus:outline-none focus:border-slate-600'
+  'bg-slate-950 border border-slate-800 text-xs text-slate-50 rounded-lg px-2 py-1.5 focus:outline-none focus:border-slate-600'
 
 // Edición de la torreta: cada posición se asigna a un punzón del inventario.
 // Se indica cuántas unidades libres quedan; el servidor hace la validación final.
@@ -54,10 +54,10 @@ const TorretaEditModal = ({ posiciones, punzones, onClose, onGuardar }) => {
       >
         <div className="flex items-center justify-between p-6 border-b border-slate-800">
           <div>
-            <h2 className="text-lg font-bold text-white">Editar torreta</h2>
+            <h2 className="text-lg font-bold text-slate-50">Editar torreta</h2>
             <p className="text-xs text-slate-500">Asigna a cada posición un punzón del inventario</p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-50 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -134,7 +134,7 @@ const TorretaEditModal = ({ posiciones, punzones, onClose, onGuardar }) => {
         )}
 
         <div className="flex justify-end gap-3 p-6 border-t border-slate-800">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors">
+          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 transition-colors">
             Cancelar
           </button>
           <button

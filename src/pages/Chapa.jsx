@@ -163,16 +163,16 @@ const Chapa = () => {
         <div className="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
             {tienePanel && (
-              <Link to="/" className="text-slate-400 hover:text-white transition-colors">
+              <Link to="/" className="text-slate-400 hover:text-slate-50 transition-colors">
                 <ArrowLeft className="w-5 h-5" />
               </Link>
             )}
-            <h1 className="text-xl font-bold text-white">Chapa</h1>
+            <h1 className="text-xl font-bold text-slate-50">Chapa</h1>
           </div>
 
           <button
             onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
           >
             <LogOut className="w-4 h-4" />
             Salir
@@ -184,8 +184,8 @@ const Chapa = () => {
             onClick={() => setPestana('stock')}
             className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
               pestana === 'stock'
-                ? 'border-teal-500 text-white'
-                : 'border-transparent text-slate-400 hover:text-white'
+                ? 'border-teal-500 text-slate-50'
+                : 'border-transparent text-slate-400 hover:text-slate-50'
             }`}
           >
             Stock
@@ -194,8 +194,8 @@ const Chapa = () => {
             onClick={() => setPestana('retales')}
             className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
               pestana === 'retales'
-                ? 'border-teal-500 text-white'
-                : 'border-transparent text-slate-400 hover:text-white'
+                ? 'border-teal-500 text-slate-50'
+                : 'border-transparent text-slate-400 hover:text-slate-50'
             }`}
           >
             Retales

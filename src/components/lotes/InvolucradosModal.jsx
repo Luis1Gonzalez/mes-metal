@@ -38,10 +38,10 @@ const InvolucradosModal = ({ lote, onClose, onGuardar }) => {
       <div onClick={(e) => e.stopPropagation()} className="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full">
         <div className="flex items-center justify-between p-5 border-b border-slate-800">
           <div>
-            <h2 className="text-lg font-bold text-white">Involucrar programadores</h2>
+            <h2 className="text-lg font-bold text-slate-50">Involucrar programadores</h2>
             <p className="text-xs text-slate-500">{lote.codigo} · es informativo, no les da permisos</p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-50 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -63,7 +63,7 @@ const InvolucradosModal = ({ lote, onClose, onGuardar }) => {
         </div>
 
         <div className="flex justify-end gap-3 p-5 pt-0">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors">
+          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 transition-colors">
             Cancelar
           </button>
           <button

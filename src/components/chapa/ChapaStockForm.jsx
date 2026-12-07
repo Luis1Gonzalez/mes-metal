@@ -33,7 +33,7 @@ const ChapaStockForm = ({ onSubmit, onCancel }) => {
             placeholder="ej: CHAPA BLANCA, GALVANIZADO..."
             value={formData.material}
             onChange={handleChange('material')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -45,7 +45,7 @@ const ChapaStockForm = ({ onSubmit, onCancel }) => {
             required
             value={formData.espesor}
             onChange={handleChange('espesor')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -57,7 +57,7 @@ const ChapaStockForm = ({ onSubmit, onCancel }) => {
             required
             value={formData.ancho}
             onChange={handleChange('ancho')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -69,7 +69,7 @@ const ChapaStockForm = ({ onSubmit, onCancel }) => {
             required
             value={formData.largo}
             onChange={handleChange('largo')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
       </div>
@@ -78,7 +78,7 @@ const ChapaStockForm = ({ onSubmit, onCancel }) => {
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
+          className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 transition-colors"
         >
           Cancelar
         </button>

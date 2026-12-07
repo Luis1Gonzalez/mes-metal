@@ -24,7 +24,7 @@ const ChapaStockTable = ({ formatos, onEliminar }) => {
         <tbody>
           {formatos.map((f) => (
             <tr key={f.id} className="border-b border-slate-800/50">
-              <td className="py-3 pr-4 text-white font-medium">{f.material}</td>
+              <td className="py-3 pr-4 text-slate-50 font-medium">{f.material}</td>
               <td className="py-3 pr-4 text-slate-300">{f.espesor} mm</td>
               <td className="py-3 pr-4 text-slate-300">{f.ancho} mm</td>
               <td className="py-3 pr-4 text-slate-300">{f.largo} mm</td>

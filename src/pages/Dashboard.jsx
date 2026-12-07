@@ -26,7 +26,7 @@ const Dashboard = () => {
             <p className="text-slate-400 text-sm font-medium tracking-wide uppercase mb-1">
               Departamento de Producción
             </p>
-            <h1 className="text-3xl font-bold text-white">
+            <h1 className="text-3xl font-bold text-slate-50">
               Programación
             </h1>
           </div>
@@ -40,7 +40,7 @@ const Dashboard = () => {
 
             <button
               onClick={handleLogout}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
+              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
             >
               <LogOut className="w-4 h-4" />
               Salir
@@ -62,10 +62,10 @@ const Dashboard = () => {
                 <div
                   className={`w-12 h-12 rounded-xl bg-linear-to-br ${seccion.color} flex items-center justify-center mb-4`}
                 >
-                  <Icono className="w-6 h-6 text-white" />
+                  <Icono className="w-6 h-6 text-slate-50" />
                 </div>
 
-                <h2 className="text-lg font-semibold text-white mb-1">
+                <h2 className="text-lg font-semibold text-slate-50 mb-1">
                   {seccion.nombre}
                 </h2>
                 <p className="text-sm text-slate-400">

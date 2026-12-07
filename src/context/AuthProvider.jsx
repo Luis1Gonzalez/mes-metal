@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { AuthContext } from './authContexto'
+
+// Si la sesión se cierra sin que el usuario pulse "Salir" (token caducado o
+// revocado), se deja una marca para que el login lo explique
+export const MARCA_SESION_CADUCADA = 'pp-sesion-caducada'
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [cargando, setCargando] = useState(true)
+  const saliendo = useRef(false)
 
   const cargarPerfil = useCallback(async (userId) => {
     const { data, error } = await supabase.from('profiles').select('nombre, role').eq('id', userId).single()
@@ -34,6 +39,10 @@ export function AuthProvider({ children }) {
         setSession(nuevaSesion)
         return
       }
+      if (evento === 'SIGNED_OUT' && !saliendo.current) {
+        sessionStorage.setItem(MARCA_SESION_CADUCADA, '1')
+      }
+      if (evento === 'SIGNED_IN') saliendo.current = false
       setCargando(true)
       // Fuera del callback: supabase-js no permite llamar a la API dentro de él
       setTimeout(() => aplicarSesion(nuevaSesion), 0)
@@ -51,6 +60,7 @@ export function AuthProvider({ children }) {
   }
 
   const logout = async () => {
+    saliendo.current = true
     await supabase.auth.signOut()
   }
 

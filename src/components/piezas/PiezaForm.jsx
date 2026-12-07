@@ -73,7 +73,7 @@ const PiezaForm = ({ piezaInicial, onSubmit, onCancel }) => {
             placeholder="SFRS00004771"
             value={formData.codigo}
             onChange={handleChange('codigo')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -85,7 +85,7 @@ const PiezaForm = ({ piezaInicial, onSubmit, onCancel }) => {
             placeholder="GALGA DCHA 1250mm"
             value={formData.nombre}
             onChange={handleChange('nombre')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -96,7 +96,7 @@ const PiezaForm = ({ piezaInicial, onSubmit, onCancel }) => {
             placeholder="00028908"
             value={formData.cnc_numero}
             onChange={handleChange('cnc_numero')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -169,7 +169,7 @@ const PiezaForm = ({ piezaInicial, onSubmit, onCancel }) => {
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
+          className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 transition-colors"
         >
           Cancelar
         </button>

@@ -46,8 +46,8 @@ const DeshacerFaseModal = ({ lote, onClose, onConfirmar }) => {
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full">
         <div className="flex items-center justify-between p-5 border-b border-slate-800">
-          <h2 className="text-lg font-bold text-white">Deshacer fase</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+          <h2 className="text-lg font-bold text-slate-50">Deshacer fase</h2>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-50 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -63,7 +63,7 @@ const DeshacerFaseModal = ({ lote, onClose, onConfirmar }) => {
         </div>
 
         <div className="flex justify-end gap-3 p-5 pt-0">
-          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors">
+          <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 transition-colors">
             Cancelar
           </button>
           <button

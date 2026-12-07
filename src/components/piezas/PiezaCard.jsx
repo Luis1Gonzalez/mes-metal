@@ -20,7 +20,7 @@ const PiezaCard = ({ pieza, onClick }) => {
 
       <div className="p-3 flex-1 flex flex-col justify-center">
         <p className="text-xs font-mono text-slate-500 mb-1 truncate">{pieza.codigo}</p>
-        <p className="text-sm font-semibold text-white line-clamp-2">{pieza.nombre}</p>
+        <p className="text-sm font-semibold text-slate-50 line-clamp-2">{pieza.nombre}</p>
       </div>
     </button>
   )

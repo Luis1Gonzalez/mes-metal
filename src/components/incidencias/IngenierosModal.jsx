@@ -65,8 +65,8 @@ const IngenierosModal = ({ ingenieros, onCambio, onClose }) => {
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full max-h-[85vh] flex flex-col">
         <div className="flex items-center justify-between p-5 border-b border-slate-800">
-          <h2 className="text-lg font-bold text-white">Catálogo de ingenieros</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+          <h2 className="text-lg font-bold text-slate-50">Catálogo de ingenieros</h2>
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-50 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -76,7 +76,7 @@ const IngenierosModal = ({ ingenieros, onCambio, onClose }) => {
             value={nuevo}
             onChange={(e) => setNuevo(e.target.value)}
             placeholder="Nombre del ingeniero"
-            className="flex-1 bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="flex-1 bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
           <button
             type="submit"
@@ -100,7 +100,7 @@ const IngenierosModal = ({ ingenieros, onCambio, onClose }) => {
                     value={editando.nombre}
                     onChange={(e) => setEditando({ ...editando, nombre: e.target.value })}
                     onKeyDown={(e) => e.key === 'Escape' && setEditando(null)}
-                    className="flex-1 bg-slate-950 border border-slate-700 text-sm text-white rounded-md px-2 py-1 focus:outline-none"
+                    className="flex-1 bg-slate-950 border border-slate-700 text-sm text-slate-50 rounded-md px-2 py-1 focus:outline-none"
                   />
                   <button type="submit" disabled={ocupado} title="Guardar" className="p-1 text-emerald-400 hover:text-emerald-300">
                     <Check className="w-4 h-4" />
@@ -109,14 +109,14 @@ const IngenierosModal = ({ ingenieros, onCambio, onClose }) => {
               ) : (
                 <>
                   <span className={`flex-1 text-sm ${ing.activo ? 'text-slate-200' : 'text-slate-500 line-through'}`}>{ing.nombre}</span>
-                  <button onClick={() => setEditando({ id: ing.id, nombre: ing.nombre })} disabled={ocupado} title="Renombrar" className="p-1 text-slate-500 hover:text-white">
+                  <button onClick={() => setEditando({ id: ing.id, nombre: ing.nombre })} disabled={ocupado} title="Renombrar" className="p-1 text-slate-500 hover:text-slate-50">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => alternarActivo(ing)}
                     disabled={ocupado}
                     title={ing.activo ? 'Desactivar (no se ofrecerá en nuevas incidencias)' : 'Reactivar'}
-                    className="p-1 text-slate-500 hover:text-white"
+                    className="p-1 text-slate-500 hover:text-slate-50"
                   >
                     {ing.activo ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>

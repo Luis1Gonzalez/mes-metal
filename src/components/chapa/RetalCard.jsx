@@ -20,7 +20,7 @@ const RetalCard = ({ retal, ocupado, onAjustar, onEliminar }) => {
         {agotado && <span className="text-[10px] font-semibold uppercase text-slate-400">Agotado</span>}
       </div>
 
-      <p className="text-lg font-bold text-white leading-tight tabular-nums">
+      <p className="text-lg font-bold text-slate-50 leading-tight tabular-nums">
         {retal.ancho} × {retal.largo}
         <span className="text-xs font-normal text-slate-500"> mm</span>
       </p>
@@ -37,14 +37,14 @@ const RetalCard = ({ retal, ocupado, onAjustar, onEliminar }) => {
             >
               <Minus className="w-4 h-4" />
             </button>
-            <span className="w-8 text-center text-lg font-bold text-white tabular-nums">{retal.cantidad}</span>
+            <span className="w-8 text-center text-lg font-bold text-slate-50 tabular-nums">{retal.cantidad}</span>
             <button onClick={() => onAjustar(retal, 1)} disabled={ocupado} title="Sumar una unidad" className={botonCantidad}>
               <Plus className="w-4 h-4" />
             </button>
           </div>
         ) : (
           <p className="text-sm text-slate-300">
-            <span className="text-lg font-bold text-white tabular-nums">{retal.cantidad}</span> uds.
+            <span className="text-lg font-bold text-slate-50 tabular-nums">{retal.cantidad}</span> uds.
           </p>
         )}
 

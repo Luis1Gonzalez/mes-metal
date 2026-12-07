@@ -33,7 +33,7 @@ const HerramientaForm = ({ herramientaInicial, onSubmit, onCancel }) => {
           <select
             value={formData.tipo}
             onChange={handleChange('tipo')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           >
             <option value="punzon">Punzón</option>
             <option value="matriz">Matriz</option>
@@ -47,7 +47,7 @@ const HerramientaForm = ({ herramientaInicial, onSubmit, onCancel }) => {
             required
             value={formData.codigo}
             onChange={handleChange('codigo')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -57,7 +57,7 @@ const HerramientaForm = ({ herramientaInicial, onSubmit, onCancel }) => {
             type="text"
             value={formData.descripcion}
             onChange={handleChange('descripcion')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -68,7 +68,7 @@ const HerramientaForm = ({ herramientaInicial, onSubmit, onCancel }) => {
             placeholder="ej: 0.3mm"
             value={formData.medida}
             onChange={handleChange('medida')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -78,7 +78,7 @@ const HerramientaForm = ({ herramientaInicial, onSubmit, onCancel }) => {
             type="text"
             value={formData.ubicacion}
             onChange={handleChange('ubicacion')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -89,7 +89,7 @@ const HerramientaForm = ({ herramientaInicial, onSubmit, onCancel }) => {
             min="0"
             value={formData.stock}
             onChange={handleChange('stock')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -100,7 +100,7 @@ const HerramientaForm = ({ herramientaInicial, onSubmit, onCancel }) => {
             min="0"
             value={formData.stock_minimo}
             onChange={handleChange('stock_minimo')}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
       </div>
@@ -109,7 +109,7 @@ const HerramientaForm = ({ herramientaInicial, onSubmit, onCancel }) => {
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
+          className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 transition-colors"
         >
           Cancelar
         </button>

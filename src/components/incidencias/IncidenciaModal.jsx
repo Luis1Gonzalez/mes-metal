@@ -62,11 +62,11 @@ const IncidenciaModal = ({ incidencia, onClose, onDelete, onEditar, onVerLote })
                 </button>
               )}
             </p>
-            <h2 className="text-xl font-bold text-white">Detalle de incidencia</h2>
+            <h2 className="text-xl font-bold text-slate-50">Detalle de incidencia</h2>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white transition-colors"
+            className="text-slate-400 hover:text-slate-50 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -83,20 +83,20 @@ const IncidenciaModal = ({ incidencia, onClose, onDelete, onEditar, onVerLote })
           <div className="grid grid-cols-2 gap-4">
             <div>
               <p className="text-xs text-slate-500 print:text-black uppercase tracking-wide mb-1">Reportó</p>
-              <p className="text-sm text-white print:text-black">{incidencia.reportado_por}</p>
+              <p className="text-sm text-slate-50 print:text-black">{incidencia.reportado_por}</p>
             </div>
             <div>
               <p className="text-xs text-slate-500 print:text-black uppercase tracking-wide mb-1">Dibujó</p>
-              <p className="text-sm text-white print:text-black">{incidencia.dibujado}</p>
+              <p className="text-sm text-slate-50 print:text-black">{incidencia.dibujado}</p>
             </div>
             <div>
               <p className="text-xs text-slate-500 print:text-black uppercase tracking-wide mb-1">Responsable</p>
-              <p className="text-sm text-white print:text-black">{incidencia.responsable}</p>
+              <p className="text-sm text-slate-50 print:text-black">{incidencia.responsable}</p>
             </div>
             {incidencia.tiempo_resolucion_minutos != null && (
               <div>
                 <p className="text-xs text-slate-500 print:text-black uppercase tracking-wide mb-1">Tiempo de resolución</p>
-                <p className="text-sm text-white print:text-black">{incidencia.tiempo_resolucion_minutos} minutos</p>
+                <p className="text-sm text-slate-50 print:text-black">{incidencia.tiempo_resolucion_minutos} minutos</p>
               </div>
             )}
           </div>

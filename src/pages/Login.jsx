@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MARCA_SESION_CADUCADA } from '../context/AuthProvider'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/authContexto'
 import { BACKEND_LOCAL } from '../lib/modo'
@@ -12,6 +13,12 @@ const Login = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
+  // Aviso si se llegó aquí porque la sesión caducó (se muestra una sola vez)
+  const [sesionCaducada] = useState(() => {
+    const marca = sessionStorage.getItem(MARCA_SESION_CADUCADA)
+    sessionStorage.removeItem(MARCA_SESION_CADUCADA)
+    return Boolean(marca)
+  })
   const [cargando, setCargando] = useState(false)
 
   const entrar = async (correo, clave) => {
@@ -42,8 +49,14 @@ const Login = () => {
           <p className="text-slate-400 text-sm font-medium tracking-wide uppercase mb-1">
             Departamento de Producción
           </p>
-          <h1 className="text-2xl font-bold text-white">Programación</h1>
+          <h1 className="text-2xl font-bold text-slate-50">Programación</h1>
         </div>
+
+        {sesionCaducada && (
+          <p className="text-sm text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
+            Tu sesión ha caducado. Vuelve a entrar para seguir.
+          </p>
+        )}
 
         <div>
           <label className="block text-sm font-medium text-slate-300 mb-1.5">Correo</label>
@@ -52,7 +65,7 @@ const Login = () => {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -63,7 +76,7 @@ const Login = () => {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
+            className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600"
           />
         </div>
 
@@ -81,7 +94,7 @@ const Login = () => {
       {BACKEND_LOCAL && (
         <div className="w-full max-w-sm bg-slate-900 border border-amber-600/30 rounded-2xl p-6 space-y-3">
           <div>
-            <h2 className="text-base font-bold text-white">Probar la demo</h2>
+            <h2 className="text-base font-bold text-slate-50">Probar la demo</h2>
             <p className="text-xs text-slate-400 mt-1">
               Entra con uno de estos perfiles para ver qué puede hacer cada puesto.
               Contraseña de todos: <span className="font-mono text-slate-300">{PASSWORD_DEMO}</span>
@@ -96,7 +109,7 @@ const Login = () => {
               onClick={() => entrar(u.email, PASSWORD_DEMO)}
               className="w-full text-left px-4 py-3 bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 rounded-lg transition-colors disabled:opacity-50"
             >
-              <p className="text-sm font-semibold text-white">
+              <p className="text-sm font-semibold text-slate-50">
                 {u.nombre} <span className="font-normal text-amber-400">· {ROLES[u.role] ?? u.role}</span>
               </p>
               <p className="text-xs text-slate-500 mt-0.5">{u.descripcion}</p>

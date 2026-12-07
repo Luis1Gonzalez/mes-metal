@@ -41,7 +41,7 @@ const InventarioTable = ({ herramientas, montajes = new Map(), onEditar, onElimi
                     {h.tipo === 'punzon' ? 'Punzón' : 'Matriz'}
                   </span>
                 </td>
-                <td className="py-3 pr-4 text-white font-medium">{h.codigo}</td>
+                <td className="py-3 pr-4 text-slate-50 font-medium">{h.codigo}</td>
                 <td className="py-3 pr-4 text-slate-400">{h.descripcion || '—'}</td>
                 <td className="py-3 pr-4 text-slate-400">{h.medida || '—'}</td>
                 <td className="py-3 pr-4">
@@ -67,7 +67,7 @@ const InventarioTable = ({ herramientas, montajes = new Map(), onEditar, onElimi
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => onEditar(h)}
-                      className="text-slate-400 hover:text-white transition-colors"
+                      className="text-slate-400 hover:text-slate-50 transition-colors"
                     >
                       <Pencil className="w-4 h-4" />
                     </button>

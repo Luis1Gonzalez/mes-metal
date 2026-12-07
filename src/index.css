@@ -22,3 +22,48 @@
 @media (prefers-reduced-motion: reduce) {
   .animar-entrada, .animar-destacado { animation: none; }
 }
+
+/* ---------------------------------------------------------------------
+   Tema claro. La app está diseñada en oscuro; en claro se invierte la
+   escala de grises (los colores de Tailwind v4 son variables CSS) y los
+   tonos claros de los acentos pasan a sus tonos oscuros para que el texto
+   se lea sobre fondo claro. La clase la pone el script de index.html.
+   --------------------------------------------------------------------- */
+html.tema-claro {
+  color-scheme: light;
+  --color-slate-950: oklch(96.8% 0.007 247.896);
+  --color-slate-900: oklch(100% 0 0);
+  --color-slate-800: oklch(92.9% 0.013 255.508);
+  --color-slate-700: oklch(86.9% 0.022 252.894);
+  --color-slate-600: oklch(70.4% 0.04 256.788);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-400: oklch(44.6% 0.043 257.281);
+  --color-slate-300: oklch(37.2% 0.044 257.287);
+  --color-slate-200: oklch(27.9% 0.041 260.031);
+  --color-slate-100: oklch(20.8% 0.042 265.755);
+  --color-slate-50: oklch(12.9% 0.042 264.695);
+
+  --color-red-300: var(--color-red-700);
+  --color-red-400: var(--color-red-600);
+  --color-orange-300: var(--color-orange-700);
+  --color-orange-400: var(--color-orange-600);
+  --color-amber-200: var(--color-amber-800);
+  --color-amber-300: var(--color-amber-700);
+  --color-amber-400: var(--color-amber-600);
+  --color-yellow-400: var(--color-yellow-600);
+  --color-emerald-300: var(--color-emerald-700);
+  --color-emerald-400: var(--color-emerald-600);
+  --color-teal-300: var(--color-teal-700);
+  --color-teal-400: var(--color-teal-600);
+  --color-sky-300: var(--color-sky-700);
+  --color-sky-400: var(--color-sky-600);
+  --color-blue-300: var(--color-blue-700);
+  --color-blue-400: var(--color-blue-600);
+  --color-purple-300: var(--color-purple-700);
+  --color-purple-400: var(--color-purple-600);
+  --color-rose-300: var(--color-rose-700);
+  --color-green-300: var(--color-green-700);
+}
+
+html { color-scheme: dark; }
+body { background-color: var(--color-slate-950); }

@@ -7,6 +7,7 @@ import PiezasEstandar from './pages/PiezasEstandar'
 import Chapa from './pages/Chapa'
 import Usuarios from './pages/Usuarios'
 import Consumibles from './pages/Consumibles'
+import Paneladora from './pages/Paneladora'
 import Login from './pages/Login'
 import ProtectedRoute from './components/ProtectedRoute'
 import { SECCIONES } from './config/secciones'
@@ -19,6 +20,7 @@ const PAGINAS = {
   piezas: PiezasEstandar,
   chapa: Chapa,
   consumibles: Consumibles,
+  paneladora: Paneladora,
   usuarios: Usuarios,
 }
 

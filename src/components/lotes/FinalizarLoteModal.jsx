@@ -42,8 +42,8 @@ const FinalizarLoteModal = ({ lote, puestosOcupados, onClose, onConfirmar }) => 
         className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full"
       >
         <div className="flex items-center justify-between p-6 border-b border-slate-800">
-          <h2 className="text-lg font-bold text-white">Finalizar lote {lote.codigo}</h2>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+          <h2 className="text-lg font-bold text-slate-50">Finalizar lote {lote.codigo}</h2>
+          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-50 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -58,7 +58,7 @@ const FinalizarLoteModal = ({ lote, puestosOcupados, onClose, onConfirmar }) => 
               disabled={puestosDisponibles.length === 0}
               value={puesto}
               onChange={(e) => setPuesto(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600 disabled:opacity-50"
+              className="w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-slate-600 disabled:opacity-50"
             >
               {puestosDisponibles.length === 0 ? (
                 <option value="">No hay puestos disponibles</option>
@@ -98,7 +98,7 @@ const FinalizarLoteModal = ({ lote, puestosOcupados, onClose, onConfirmar }) => 
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
+            className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 transition-colors"
           >
             Cancelar
           </button>

@@ -48,7 +48,7 @@ const NotaItem = ({ nota, esMia, onEditar }) => {
             rows={2}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            className="flex-1 bg-slate-950 border border-slate-700 text-xs text-white rounded-md px-2 py-1 focus:outline-none focus:border-slate-500 resize-none"
+            className="flex-1 bg-slate-950 border border-slate-700 text-xs text-slate-50 rounded-md px-2 py-1 focus:outline-none focus:border-slate-500 resize-none"
           />
           <button type="submit" disabled={guardando} title="Guardar" className="p-1 text-emerald-400 hover:text-emerald-300 disabled:opacity-50">
             <Check className="w-4 h-4" />
@@ -60,7 +60,7 @@ const NotaItem = ({ nota, esMia, onEditar }) => {
               setTexto(nota.texto)
               setEditando(false)
             }}
-            className="p-1 text-slate-400 hover:text-white"
+            className="p-1 text-slate-400 hover:text-slate-50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -102,13 +102,13 @@ const NotasLote = ({ lote, usuarioId, puedeEscribir, onCrear, onEditar }) => {
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             placeholder={lote.fase_actual && lote.estado !== 'finalizada' ? 'Nota para esta fase...' : 'Nota...'}
-            className="flex-1 bg-slate-950 border border-slate-800 text-xs text-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-slate-600 resize-none"
+            className="flex-1 bg-slate-950 border border-slate-800 text-xs text-slate-50 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-slate-600 resize-none"
           />
           <button
             type="submit"
             disabled={enviando || !texto.trim()}
             title="Añadir nota"
-            className="p-2 text-white bg-slate-700 hover:bg-slate-600 disabled:opacity-40 rounded-lg transition-colors"
+            className="p-2 text-slate-50 bg-slate-700 hover:bg-slate-600 disabled:opacity-40 rounded-lg transition-colors"
           >
             <Send className="w-3.5 h-3.5" />
           </button>

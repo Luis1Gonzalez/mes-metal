@@ -54,7 +54,7 @@ const RetalesAgrupados = ({ retales, ocupados, onAjustar, onEliminar }) => {
 
         return (
           <section key={material}>
-            <h2 className="flex items-baseline justify-between text-base font-bold text-white mb-4 pb-2 border-b border-slate-800">
+            <h2 className="flex items-baseline justify-between text-base font-bold text-slate-50 mb-4 pb-2 border-b border-slate-800">
               {material}
               <span className="text-xs font-normal text-slate-500">
                 {delMaterial.length} medidas · {unidades(delMaterial)} uds.

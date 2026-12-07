@@ -1,10 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>programacion-produccion</title>
+    <script>
+      // Tema guardado (o el del sistema) antes de pintar, para que no parpadee
+      try {
+        var t = localStorage.getItem('pp-tema')
+        if (t === 'claro' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) {
+          document.documentElement.classList.add('tema-claro')
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

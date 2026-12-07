@@ -16,7 +16,7 @@ const SELECT_PETICIONES = `
 `
 
 const campo =
-  'bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-rose-600'
+  'bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-rose-600'
 
 const enMinimo = (c) => c.favorito && c.stock_minimo != null && c.stock <= c.stock_minimo
 
@@ -90,7 +90,7 @@ const FormularioPedir = ({ catalogo, onPedir }) => {
 const FilaPeticion = ({ peticion, children }) => (
   <li className="flex flex-wrap items-center gap-3 px-4 py-3 bg-slate-900 border border-slate-800 rounded-xl animar-entrada">
     <div className="flex-1 min-w-48">
-      <p className="text-sm font-semibold text-white">
+      <p className="text-sm font-semibold text-slate-50">
         {peticion.cantidad} {peticion.consumible?.unidad} · {peticion.consumible?.nombre}
       </p>
       <p className="text-xs text-slate-500" title={fechaCompleta(peticion.pedido_at ?? peticion.created_at)}>
@@ -175,10 +175,10 @@ const Consumibles = () => {
       <header className="border-b border-slate-800 bg-slate-900/50 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-6 py-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link to="/" className="text-slate-400 hover:text-white transition-colors">
+            <Link to="/" className="text-slate-400 hover:text-slate-50 transition-colors">
               <ArrowLeft className="w-5 h-5" />
             </Link>
-            <h1 className="text-xl font-bold text-white">Consumibles</h1>
+            <h1 className="text-xl font-bold text-slate-50">Consumibles</h1>
           </div>
           <span className="text-sm text-slate-400">{profile?.nombre}</span>
         </div>
@@ -188,7 +188,7 @@ const Consumibles = () => {
               key={p.clave}
               onClick={() => setPestana(p.clave)}
               className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-                pestana === p.clave ? 'border-rose-500 text-white' : 'border-transparent text-slate-400 hover:text-white'
+                pestana === p.clave ? 'border-rose-500 text-slate-50' : 'border-transparent text-slate-400 hover:text-slate-50'
               }`}
             >
               {p.titulo}
@@ -331,7 +331,7 @@ const Consumibles = () => {
                                       <Minus className="w-3.5 h-3.5" />
                                     </button>
                                   )}
-                                  <span className={`w-10 text-center font-bold tabular-nums ${alerta ? 'text-red-400' : 'text-white'}`}>{c.stock}</span>
+                                  <span className={`w-10 text-center font-bold tabular-nums ${alerta ? 'text-red-400' : 'text-slate-50'}`}>{c.stock}</span>
                                   {puede(rol, 'consumible:usar') && (
                                     <button
                                       onClick={() => ajustar(c, 1)}

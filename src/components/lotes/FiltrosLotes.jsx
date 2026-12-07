@@ -19,7 +19,7 @@ const FiltrosLotes = ({ filtros, onChange, total, visibles }) => {
           value={filtros.texto}
           onChange={cambiar('texto')}
           placeholder="Buscar por código..."
-          className="w-full bg-slate-900 border border-slate-800 text-sm text-white rounded-lg pl-9 pr-3 py-2 focus:outline-none focus:border-slate-600"
+          className="w-full bg-slate-900 border border-slate-800 text-sm text-slate-50 rounded-lg pl-9 pr-3 py-2 focus:outline-none focus:border-slate-600"
         />
       </div>
 
@@ -40,7 +40,7 @@ const FiltrosLotes = ({ filtros, onChange, total, visibles }) => {
       {activos && (
         <button
           onClick={() => onChange(FILTROS_VACIOS)}
-          className="flex items-center gap-1 px-3 py-2 text-sm text-slate-400 hover:text-white transition-colors"
+          className="flex items-center gap-1 px-3 py-2 text-sm text-slate-400 hover:text-slate-50 transition-colors"
         >
           <X className="w-4 h-4" /> Limpiar ({visibles} de {total})
         </button>

@@ -45,9 +45,9 @@ const PiezaDetailModal = ({ pieza, onClose, onEditar, onEliminar }) => {
         <div className="flex items-center justify-between p-6 border-b border-slate-800">
           <div>
             <p className="text-xs font-mono text-slate-500">{pieza.codigo}</p>
-            <h2 className="text-lg font-bold text-white">{pieza.nombre}</h2>
+            <h2 className="text-lg font-bold text-slate-50">{pieza.nombre}</h2>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-50 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -55,7 +55,7 @@ const PiezaDetailModal = ({ pieza, onClose, onEditar, onEliminar }) => {
         <div className="p-6 space-y-4">
           <div>
             <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Número de CNC</p>
-            <p className="text-sm text-white">{pieza.cnc_numero || 'No asignado'}</p>
+            <p className="text-sm text-slate-50">{pieza.cnc_numero || 'No asignado'}</p>
           </div>
 
           {archivosDisponibles.length > 1 && (
@@ -130,7 +130,7 @@ const PiezaDetailModal = ({ pieza, onClose, onEditar, onEliminar }) => {
 
           <button
             onClick={() => onEditar(pieza)}
-            className="flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white transition-colors"
+            className="flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-slate-50 transition-colors"
           >
             <Pencil className="w-4 h-4" />
             Editar

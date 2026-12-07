@@ -43,7 +43,7 @@ const RetalAltaRapida = ({ materiales, espesoresPorMaterial, onAlta }) => {
   }
 
   const campo =
-    'w-full bg-slate-950 border border-slate-800 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-teal-600'
+    'w-full bg-slate-950 border border-slate-800 text-sm text-slate-50 rounded-lg px-3 py-2 focus:outline-none focus:border-teal-600'
   const etiqueta = 'block text-xs font-medium text-slate-400 mb-1'
 
   return (

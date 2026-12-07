@@ -1,8 +1,8 @@
-# Production Control
+# MES-metal
 
-Aplicación web para gestionar un taller de chapa con punzonadora CNC: lotes de programación y sus fases de producción, chapa y retales, herramientas y torreta, piezas estándar, incidencias y consumibles de oficina, con permisos por rol y avisos en tiempo real.
+Sistema de ejecución de fabricación (MES) para un taller de chapa con punzonadora CNC. Gestiona los lotes de programación y sus fases de producción, la chapa y los retales, las herramientas y la torreta, las piezas estándar, las incidencias y los consumibles de oficina, con permisos por rol y avisos en tiempo real.
 
-**Demo:** https://luis1gonzalez.github.io/programacion-produccion/
+**Demo:** https://luis1gonzalez.github.io/mes-metal/
 
 La demo funciona sin servidor: los datos se guardan en tu navegador y empiezan con datos de ejemplo. En la pantalla de entrada hay un perfil por rol (contraseña `demo1234` para todos) y un botón para restaurar los datos de ejemplo. Personas, empresas y datos son inventados.
 

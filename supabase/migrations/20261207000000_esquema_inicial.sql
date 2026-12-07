@@ -1,5 +1,5 @@
 -- =====================================================================
--- Esquema inicial de Production Control
+-- Esquema inicial de MES-metal
 -- Reconstruido a partir del código de la app (septiembre de 2026).
 -- Las reglas de permisos replican src/config/permisos.js.
 -- =====================================================================

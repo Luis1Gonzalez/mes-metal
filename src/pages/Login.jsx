@@ -47,9 +47,9 @@ const Login = () => {
       <form onSubmit={handleSubmit} className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-8 space-y-5">
         <div>
           <p className="text-slate-400 text-sm font-medium tracking-wide uppercase mb-1">
-            Departamento de Producción
+            Sistema de ejecución de fabricación
           </p>
-          <h1 className="text-2xl font-bold text-slate-50">Programación</h1>
+          <h1 className="text-2xl font-bold text-slate-50">MES-metal</h1>
         </div>
 
         {sesionCaducada && (

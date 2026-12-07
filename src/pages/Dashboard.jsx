@@ -24,10 +24,10 @@ const Dashboard = () => {
         <div className="max-w-6xl mx-auto px-6 py-8 flex items-center justify-between">
           <div>
             <p className="text-slate-400 text-sm font-medium tracking-wide uppercase mb-1">
-              Departamento de Producción
+              Sistema de ejecución de fabricación
             </p>
             <h1 className="text-3xl font-bold text-slate-50">
-              Programación
+              MES-metal
             </h1>
           </div>
 

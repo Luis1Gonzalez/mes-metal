@@ -10,7 +10,8 @@ const IncidenciasList = ({ incidencias, onSelectIncidencia }) => {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    // auto-rows-fr: todas las tarjetas con el mismo tamaño (el de la más alta)
+    <div className="grid grid-cols-1 md:grid-cols-2 auto-rows-fr gap-4">
       {incidencias.map((incidencia) => (
         <IncidenciaCard
           key={incidencia.id}

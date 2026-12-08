@@ -11,7 +11,7 @@ const IncidenciaCard = ({ incidencia, onClick }) => {
     <button
       type="button"
       onClick={onClick}
-      className="w-full text-left bg-slate-900 border border-slate-800 rounded-xl p-5 hover:border-slate-600 hover:-translate-y-0.5 transition-all animar-entrada"
+      className="w-full h-full flex flex-col text-left bg-slate-900 border border-slate-800 rounded-xl p-5 hover:border-slate-600 hover:-translate-y-0.5 transition-all animar-entrada"
     >
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="min-w-0">
@@ -32,7 +32,8 @@ const IncidenciaCard = ({ incidencia, onClick }) => {
         </span>
       </div>
 
-      <p className="text-sm text-slate-200 mb-4 line-clamp-3">{incidencia.descripcion}</p>
+      {/* La descripción ocupa el espacio libre; personas y piezas quedan siempre abajo */}
+      <p className="flex-1 text-sm text-slate-200 mb-4 line-clamp-3">{incidencia.descripcion}</p>
 
       <div className="grid grid-cols-2 gap-2 text-xs text-slate-400 mb-3">
         <p className="flex items-center gap-1.5 min-w-0" title="Dibujado por">
@@ -45,7 +46,7 @@ const IncidenciaCard = ({ incidencia, onClick }) => {
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 min-h-6 pt-3 border-t border-slate-800">
         {incidencia.piezas_afectadas.slice(0, 3).map((pieza) => (
           <span key={pieza} className="text-[11px] font-mono text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded">
             {pieza}

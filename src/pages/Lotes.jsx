@@ -305,7 +305,7 @@ const Lotes = () => {
   const tarjetas = lotesVisibles.map((lote) => {
     const props = { lote, destacado: lote.id === destacado, ...acciones }
     return puedePriorizar ? (
-      <div key={lote.id} ref={registrarRef(lote.id)}>
+      <div key={lote.id} ref={registrarRef(lote.id)} className="h-full">
         <LoteOrdenable {...props} />
       </div>
     ) : (
@@ -421,7 +421,8 @@ const Lotes = () => {
             )}
 
             {!cargando && !error && lotesVisibles.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+              // auto-rows-fr: todas las filas miden lo que la tarjeta más alta (mismo tamaño para todas)
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-fr gap-4">
                 {puedePriorizar ? (
                   <DndContext sensors={sensores} collisionDetection={closestCenter} onDragEnd={handleSoltar}>
                     <SortableContext items={lotesVisibles.map((l) => l.id)} strategy={rectSortingStrategy}>

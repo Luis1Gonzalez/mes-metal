@@ -41,6 +41,9 @@ const Dato = ({ etiqueta, children, title }) => (
 
 const botonBase = 'flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors'
 const botonSecundario = `${botonBase} text-slate-300 hover:text-slate-50 bg-slate-800 hover:bg-slate-700 disabled:opacity-50`
+const botonPrincipal =
+  'w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold text-white rounded-lg transition-colors disabled:bg-slate-700'
+const botonPrincipalNeutro = `${botonPrincipal.replace('text-white', 'text-slate-200')} bg-slate-800 hover:bg-slate-700`
 
 const LoteCard = forwardRef(function LoteCard(
   {
@@ -59,8 +62,7 @@ const LoteCard = forwardRef(function LoteCard(
   const [avanzando, setAvanzando] = useState(false)
   const [archivando, setArchivando] = useState(false)
   const [generandoInforme, setGenerandoInforme] = useState(false)
-  const [modal, setModal] = useState(null) // 'fases' | 'deshacer' | 'involucrados' | 'incidencias'
-  const [mostrarNotas, setMostrarNotas] = useState(false)
+  const [modal, setModal] = useState(null) // 'fases' | 'deshacer' | 'involucrados' | 'incidencias' | 'notas'
 
   const rol = profile?.role
   const estado = obtenerEstadoVisual(lote, fases.nombres)
@@ -129,10 +131,10 @@ const LoteCard = forwardRef(function LoteCard(
       <div
         ref={ref}
         style={estiloArrastre}
-        className={`bg-slate-900 border border-slate-800 rounded-xl p-5 animar-entrada ${destacado ? 'animar-destacado border-amber-400/60' : ''}`}
+        className={`h-full flex flex-col bg-slate-900 border border-slate-800 rounded-xl p-5 animar-entrada ${destacado ? 'animar-destacado border-amber-400/60' : ''}`}
       >
-        {/* Cabecera: código, estado y fase */}
-        <div className="flex items-start justify-between gap-2 mb-3">
+        {/* Cabecera: código y estado */}
+        <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             {arrastre && (
               <button
@@ -185,17 +187,20 @@ const LoteCard = forwardRef(function LoteCard(
           </span>
         </div>
 
-        {enProduccion && (
-          <span
-            className="inline-block mb-3 px-2.5 py-1 rounded-md text-xs font-bold text-white shadow-sm"
-            style={{ backgroundColor: fases.colorFase(lote.fase_actual) }}
-          >
-            {fases.nombreVisible(lote.fase_actual)}
-          </span>
-        )}
+        {/* Fase: el hueco se reserva siempre para que los datos empiecen a la misma altura */}
+        <div className="h-7 mt-2.5 mb-2.5">
+          {enProduccion && (
+            <span
+              className="inline-block px-2.5 py-1 rounded-md text-xs font-bold text-white shadow-sm"
+              style={{ backgroundColor: fases.colorFase(lote.fase_actual) }}
+            >
+              {fases.nombreVisible(lote.fase_actual)}
+            </span>
+          )}
+        </div>
 
-        {/* Datos */}
-        <div className="space-y-1 text-xs text-slate-400 mb-4">
+        {/* Datos (ocupan el espacio libre; los botones quedan siempre abajo) */}
+        <div className="flex-1 space-y-1 text-xs text-slate-400">
           <Dato etiqueta="Creó" title={fechaCompleta(lote.created_at)}>
             {lote.creador_nombre} · {fechaLegible(lote.created_at)}
           </Dato>
@@ -228,35 +233,79 @@ const LoteCard = forwardRef(function LoteCard(
           )}
         </div>
 
-        {/* Acciones */}
-        <div className="flex flex-wrap items-center gap-2">
-          {lote.estado === 'pendiente' && puede(rol, 'lote:eliminar') && (
-            <button
-              onClick={() => onEliminar(lote.id)}
-              className={`${botonBase} font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10`}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              Eliminar
-            </button>
-          )}
+        {/* Pie: acciones secundarias y, debajo, la acción principal a todo el ancho */}
+        <div className="mt-4 pt-3 border-t border-slate-800 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {tieneHistorialDeFases && (
+              <button onClick={() => setModal('fases')} className={botonSecundario}>
+                <History className="w-3.5 h-3.5" />
+                Ver fases
+              </button>
+            )}
+
+            {lote.escaneo_url && (
+              <button onClick={() => window.open(lote.escaneo_url, '_blank', 'noopener,noreferrer')} className={botonSecundario}>
+                <FileText className="w-3.5 h-3.5" />
+                Ver escaneo
+              </button>
+            )}
+
+            {puede(rol, 'seccion:incidencias') && (
+              <button
+                onClick={() => setModal('incidencias')}
+                className={`${botonSecundario} ${lote.num_incidencias > 0 ? 'text-amber-300' : ''}`}
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                Incidencias{lote.num_incidencias > 0 && ` (${lote.num_incidencias})`}
+              </button>
+            )}
+
+            {veNotas && (
+              <button onClick={() => setModal('notas')} className={botonSecundario}>
+                <MessageSquare className="w-3.5 h-3.5" />
+                Notas{lote.notas.length > 0 && ` (${lote.notas.length})`}
+              </button>
+            )}
+
+            {lote.estado === 'programando' && esMio && puede(rol, 'lote:involucrar') && (
+              <button onClick={() => setModal('involucrados')} className={botonSecundario}>
+                <Users className="w-3.5 h-3.5" />
+                Involucrar
+              </button>
+            )}
+
+            {puedeDeshacer && (
+              <BotonMantenerPulsado
+                onCompletado={() => setModal('deshacer')}
+                title="Mantén pulsado para deshacer la última fase"
+                className={`${botonBase} text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30`}
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+                Deshacer
+              </BotonMantenerPulsado>
+            )}
+
+            {lote.estado === 'pendiente' && puede(rol, 'lote:eliminar') && (
+              <button
+                onClick={() => onEliminar(lote.id)}
+                className={`${botonBase} font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 ml-auto`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Eliminar
+              </button>
+            )}
+          </div>
 
           {lote.estado === 'pendiente' && puede(rol, 'lote:tomar') && (
-            <button onClick={() => onAutoasignar(lote.id)} className={`${botonBase} text-white bg-blue-600 hover:bg-blue-500 ml-auto`}>
-              <UserPlus className="w-3.5 h-3.5" />
+            <button onClick={() => onAutoasignar(lote.id)} className={`${botonPrincipal} bg-blue-600 hover:bg-blue-500`}>
+              <UserPlus className="w-4 h-4" />
               Me la pido
             </button>
           )}
 
-          {lote.estado === 'programando' && esMio && puede(rol, 'lote:involucrar') && (
-            <button onClick={() => setModal('involucrados')} className={botonSecundario}>
-              <Users className="w-3.5 h-3.5" />
-              Involucrar
-            </button>
-          )}
-
           {lote.estado === 'programando' && esMio && puede(rol, 'lote:finalizar_programacion') && (
-            <button onClick={() => onFinalizar(lote)} className={`${botonBase} text-white bg-emerald-600 hover:bg-emerald-500 ml-auto`}>
-              <CheckCircle2 className="w-3.5 h-3.5" />
+            <button onClick={() => onFinalizar(lote)} className={`${botonPrincipal} bg-emerald-600 hover:bg-emerald-500`}>
+              <CheckCircle2 className="w-4 h-4" />
               Finalizar
             </button>
           )}
@@ -265,93 +314,38 @@ const LoteCard = forwardRef(function LoteCard(
             <button
               onClick={conEstado(setLanzando, () => onLanzarProduccion(lote))}
               disabled={lanzando}
-              className={`${botonBase} text-white bg-purple-600 hover:bg-purple-500 disabled:bg-slate-700 ml-auto`}
+              className={`${botonPrincipal} bg-purple-600 hover:bg-purple-500`}
             >
-              <PlayCircle className="w-3.5 h-3.5" />
+              <PlayCircle className="w-4 h-4" />
               {lanzando ? 'Lanzando...' : 'Lanzar a producción'}
             </button>
-          )}
-
-          {puedeDeshacer && (
-            <BotonMantenerPulsado
-              onCompletado={() => setModal('deshacer')}
-              title="Mantén pulsado para deshacer la última fase"
-              className={`${botonBase} text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30`}
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-              Deshacer
-            </BotonMantenerPulsado>
           )}
 
           {enProduccion && puede(rol, 'lote:avanzar_fase') && (
             <button
               onClick={conEstado(setAvanzando, () => onAvanzarFase(lote))}
               disabled={avanzando}
-              className={`${botonBase} text-white bg-purple-600 hover:bg-purple-500 disabled:bg-slate-700 ml-auto`}
+              className={`${botonPrincipal} bg-purple-600 hover:bg-purple-500`}
             >
-              <ArrowRightCircle className="w-3.5 h-3.5" />
+              <ArrowRightCircle className="w-4 h-4" />
               {avanzando ? 'Guardando...' : textoAvance}
             </button>
           )}
 
           {lote.estado === 'finalizada' && !lote.archivado && puede(rol, 'lote:archivar') && (
-            <button onClick={handleArchivar} disabled={archivando} className={`${botonSecundario} ml-auto`}>
-              <Archive className="w-3.5 h-3.5" />
+            <button onClick={handleArchivar} disabled={archivando} className={`${botonPrincipalNeutro}`}>
+              <Archive className="w-4 h-4" />
               {archivando ? 'Generando informe...' : 'Archivar'}
             </button>
           )}
 
           {lote.archivado && (
-            <button onClick={handleDescargarInforme} disabled={generandoInforme} className={`${botonSecundario} ml-auto`}>
-              <FileDown className="w-3.5 h-3.5" />
+            <button onClick={handleDescargarInforme} disabled={generandoInforme} className={`${botonPrincipalNeutro}`}>
+              <FileDown className="w-4 h-4" />
               {generandoInforme ? 'Generando...' : 'Informe'}
             </button>
           )}
-
-          {tieneHistorialDeFases && (
-            <button onClick={() => setModal('fases')} className={botonSecundario}>
-              <History className="w-3.5 h-3.5" />
-              Ver fases
-            </button>
-          )}
-
-          {lote.escaneo_url && (
-            <button onClick={() => window.open(lote.escaneo_url, '_blank', 'noopener,noreferrer')} className={botonSecundario}>
-              <FileText className="w-3.5 h-3.5" />
-              Ver escaneo
-            </button>
-          )}
-
-          {puede(rol, 'seccion:incidencias') && (
-            <button
-              onClick={() => setModal('incidencias')}
-              className={`${botonSecundario} ${lote.num_incidencias > 0 ? 'text-amber-300' : ''}`}
-            >
-              <AlertTriangle className="w-3.5 h-3.5" />
-              Incidencias{lote.num_incidencias > 0 && ` (${lote.num_incidencias})`}
-            </button>
-          )}
-
-          {veNotas && (
-            <button
-              onClick={() => setMostrarNotas((v) => !v)}
-              className={`${botonSecundario} ${mostrarNotas ? 'ring-1 ring-slate-600' : ''}`}
-            >
-              <MessageSquare className="w-3.5 h-3.5" />
-              Notas{lote.notas.length > 0 && ` (${lote.notas.length})`}
-            </button>
-          )}
         </div>
-
-        {veNotas && mostrarNotas && (
-          <NotasLote
-            lote={lote}
-            usuarioId={user?.id}
-            puedeEscribir={!lote.archivado}
-            onCrear={onCrearNota}
-            onEditar={onEditarNota}
-          />
-        )}
       </div>
 
       {modal === 'fases' && <LoteFasesModal lote={lote} onClose={() => setModal(null)} />}
@@ -359,6 +353,27 @@ const LoteCard = forwardRef(function LoteCard(
         <DeshacerFaseModal lote={lote} onClose={() => setModal(null)} onConfirmar={onDeshacerFase} />
       )}
       {modal === 'incidencias' && <IncidenciasLoteModal lote={lote} onClose={() => setModal(null)} />}
+      {modal === 'notas' && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setModal(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col">
+            <div className="flex items-center justify-between p-5 border-b border-slate-800">
+              <h2 className="text-lg font-bold text-slate-50">Notas de {lote.codigo}</h2>
+              <button onClick={() => setModal(null)} className="text-slate-400 hover:text-slate-50 transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="px-5 pb-5 overflow-y-auto">
+              <NotasLote
+                lote={lote}
+                usuarioId={user?.id}
+                puedeEscribir={!lote.archivado}
+                onCrear={onCrearNota}
+                onEditar={onEditarNota}
+              />
+            </div>
+          </div>
+        </div>
+      )}
       {modal === 'involucrados' && (
         <InvolucradosModal lote={lote} onClose={() => setModal(null)} onGuardar={onGuardarInvolucrados} />
       )}

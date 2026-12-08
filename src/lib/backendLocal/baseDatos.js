@@ -3,8 +3,8 @@ import { crearDatosEjemplo } from './datosEjemplo'
 import { borrarTodosLosArchivos } from './archivos'
 
 // Cambiar la versión cuando cambien los datos de ejemplo, para que se recarguen
-const CLAVE = 'pp-demo-db-v11'
-const CLAVES_ANTIGUAS = Array.from({ length: 10 }, (_, i) => `pp-demo-db-v${i + 1}`)
+const CLAVE = 'pp-demo-db-v12'
+const CLAVES_ANTIGUAS = Array.from({ length: 11 }, (_, i) => `pp-demo-db-v${i + 1}`)
 
 let tablas = null
 

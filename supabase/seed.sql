@@ -130,7 +130,7 @@ begin
   values ((select id from claves_lote where clave = 'G1'), u_javier);
 
   insert into public.lote_notas (lote_id, fase, autor_id, texto, created_at) values
-    ((select id from claves_lote where clave = 'F2'), 'Devanado', u_carlos, 'Bobina de 1,2 mm a punto de acabarse, avisado almacén.', now() - interval '30 hours'),
+    ((select id from claves_lote where clave = 'F2'), 'Punzonado', u_carlos, 'Bobina de 1,2 mm a punto de acabarse, avisado almacén.', now() - interval '30 hours'),
     ((select id from claves_lote where clave = 'F2'), 'Plegado', u_marta, 'Revisar cotas de las piezas 14 a 16 antes de seguir.', now() - interval '3 hours'),
     ((select id from claves_lote where clave = 'F3'), 'Pintura', u_sergio, 'Color RAL 7035 confirmado con el cliente.', now() - interval '10 hours');
 

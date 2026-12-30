@@ -4,7 +4,7 @@ export const FasesContext = createContext(null)
 
 // Fases de producción leídas de la tabla fases_produccion (ordenadas).
 //   fases          [{ nombre, orden, nombre_visible }]
-//   nombres        ['Pendiente', 'Devanado', ...]
+//   nombres        ['Pendiente', 'Punzonado', ...]
 //   nombreVisible  (fase) => texto a mostrar
 //   colorFase      (fase) => color hex de su etiqueta
 export const useFases = () => {

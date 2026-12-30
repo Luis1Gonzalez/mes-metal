@@ -26,7 +26,7 @@ La demo funciona sin servidor: los datos se guardan en tu navegador y empiezan c
 **Lotes**
 - Código automático `LOTE DDMMAA-N` generado en el servidor (único, sin repetirse aunque se creen a la vez) y editable mientras el lote está pendiente.
 - Flujo completo: pendiente → programando → en estantería (puesto 1–27) → fases de producción → entregado → archivado.
-- Fases en una tabla ordenada (Devanado, Punzonado, Plegado… Verificación, Almacén, Despacho), cada una con su color.
+- Fases en una tabla ordenada (Punzonado, Plegado, Soldadura… Verificación, Almacén, Despacho), cada una con su color.
 - Tablero con filtros por estado y fase, buscador, prioridad manual con arrastrar y soltar y semana ISO en curso.
 - Deshacer fase con botón de mantener pulsado; el servidor decide con el historial real si vuelve a la fase anterior, saca el lote de producción a un puesto libre o lo reabre.
 - Programadores involucrados, notas por fase para los jefes, historial de fases e informes PDF (de lote y de producción por fase).

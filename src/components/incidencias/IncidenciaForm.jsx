@@ -55,10 +55,25 @@ const IncidenciaForm = ({
 
   const handleChange = (nombre) => (e) => setFormData((prev) => ({ ...prev, [nombre]: e.target.value }))
 
+  const anadirImagenes = (archivos) => {
+    const caben = archivos.filter((a) => a.type.startsWith('image/')).slice(0, MAX_IMAGENES - totalImagenes)
+    if (caben.length === 0) return
+    setImagenesNuevas((prev) => [...prev, ...caben.map((archivo) => ({ archivo, preview: URL.createObjectURL(archivo) }))])
+  }
+
   const handleImagenesChange = (e) => {
-    const archivos = Array.from(e.target.files).slice(0, MAX_IMAGENES - totalImagenes)
-    setImagenesNuevas((prev) => [...prev, ...archivos.map((archivo) => ({ archivo, preview: URL.createObjectURL(archivo) }))])
+    anadirImagenes(Array.from(e.target.files))
     e.target.value = ''
+  }
+
+  // Pegar imágenes del portapapeles (Ctrl+V) en cualquier parte del formulario.
+  // Si lo pegado es solo texto, se deja que llegue al campo como siempre.
+  const handlePegar = (e) => {
+    const archivos = Array.from(e.clipboardData?.files ?? []).filter((a) => a.type.startsWith('image/'))
+    if (archivos.length === 0) return
+    e.preventDefault()
+    // Las capturas llegan como "image.png": se les da un nombre único
+    anadirImagenes(archivos.map((a, i) => new File([a], `captura-${Date.now()}-${i}.${a.type.split('/')[1] || 'png'}`, { type: a.type })))
   }
 
   const handleSubmit = (e) => {
@@ -83,7 +98,7 @@ const IncidenciaForm = ({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
+    <form onSubmit={handleSubmit} onPaste={handlePegar} className="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-5">
       <h2 className="text-lg font-bold text-slate-50">{editando ? 'Editar incidencia' : 'Nueva incidencia'}</h2>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -164,11 +179,14 @@ const IncidenciaForm = ({
       </div>
 
       <div>
-        <p className={etiqueta}>Imágenes de evidencia (máximo {MAX_IMAGENES})</p>
+        <p className={etiqueta}>
+          Imágenes de evidencia (máximo {MAX_IMAGENES})
+          <span className="font-normal text-slate-500"> · también puedes pegarlas con Ctrl+V</span>
+        </p>
         <div className="flex flex-wrap gap-3">
           {imagenesExistentes.map((url) => (
             <div key={url} className="relative">
-              <img src={url} alt="Imagen adjunta" className="w-24 h-24 object-cover rounded-lg border border-slate-800" />
+              <img src={url} alt="Imagen adjunta" className="box-border w-24 h-24 object-cover rounded-lg border border-slate-800" />
               <button
                 type="button"
                 title="Quitar imagen"
@@ -181,7 +199,7 @@ const IncidenciaForm = ({
           ))}
           {imagenesNuevas.map(({ preview }, index) => (
             <div key={preview} className="relative">
-              <img src={preview} alt={`Nueva imagen ${index + 1}`} className="w-24 h-24 object-cover rounded-lg border border-amber-600/50" />
+              <img src={preview} alt={`Nueva imagen ${index + 1}`} className="box-border w-24 h-24 object-cover rounded-lg border border-amber-600/50" />
               <button
                 type="button"
                 title="Quitar imagen"

@@ -1,15 +1,19 @@
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { LogOut } from 'lucide-react'
+import { LogOut, Lock } from 'lucide-react'
 import { useAuth } from '../context/authContexto'
 import { puede, ROLES } from '../config/permisos'
 import { SECCIONES } from '../config/secciones'
 import BotonTema from '../components/BotonTema'
+import SemanaActual from '../components/SemanaActual'
 
 const Dashboard = () => {
   const navigate = useNavigate()
   const { logout, profile } = useAuth()
 
   const secciones = SECCIONES.filter((s) => puede(profile?.role, s.permiso))
+  const bloqueadas = SECCIONES.filter(
+    (s) => !puede(profile?.role, s.permiso) && s.bloqueadaPara && puede(profile?.role, s.bloqueadaPara)
+  )
 
   // Si el rol solo tiene una sección (p. ej. el operario: Chapa), se entra directamente
   if (secciones.length === 1) return <Navigate to={secciones[0].ruta} replace />
@@ -33,6 +37,7 @@ const Dashboard = () => {
           </div>
 
           <div className="flex items-center gap-4">
+            <SemanaActual />
             {profile?.nombre && (
               <span className="text-sm text-slate-400">
                 {profile.nombre} <span className="text-slate-600">· {ROLES[profile.role]}</span>
@@ -77,6 +82,27 @@ const Dashboard = () => {
 
                 <div className="absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/0 group-hover:ring-white/10 transition-all duration-300" />
               </Link>
+            )
+          })}
+
+          {bloqueadas.map((seccion) => {
+            const Icono = seccion.icono
+            return (
+              <div
+                key={seccion.ruta}
+                aria-disabled="true"
+                title="Tu rol no tiene acceso a esta sección"
+                className="relative bg-slate-900/60 border border-dashed border-slate-800 rounded-2xl p-6 opacity-60 cursor-not-allowed"
+              >
+                <div className="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center mb-4">
+                  <Icono className="w-6 h-6 text-slate-500" />
+                </div>
+                <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-400 mb-1">
+                  {seccion.nombre}
+                  <Lock className="w-4 h-4" />
+                </h2>
+                <p className="text-sm text-slate-500">Sin acceso con tu rol</p>
+              </div>
             )
           })}
         </div>

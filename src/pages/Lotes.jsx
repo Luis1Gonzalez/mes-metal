@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, LogOut, Plus, Loader2, Archive, ArrowLeftCircle, CalendarDays, FileBarChart } from 'lucide-react'
+import { ArrowLeft, LogOut, Plus, Loader2, Archive, ArrowLeftCircle, FileBarChart } from 'lucide-react'
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -15,9 +15,9 @@ import CerrarFaseModal from '../components/lotes/CerrarFaseModal'
 import FiltrosLotes from '../components/lotes/FiltrosLotes'
 import { prefijoCodigoLote, siguienteCodigoLote } from '../utils/codigoLote'
 import { filtrarLotes, agruparPorEstado, FILTROS_VACIOS } from '../utils/filtrosLotes'
-import { semanaISO } from '../utils/fechas'
 import { generarInformeProduccionPdf } from '../utils/generarInformeProduccionPdf'
 import BotonTema from '../components/BotonTema'
+import SemanaActual from '../components/SemanaActual'
 
 const DIAS_ANTES_DE_ARCHIVAR = 30
 
@@ -96,7 +96,6 @@ const Lotes = () => {
 
   const rol = profile?.role
   const puedePriorizar = puede(rol, 'lote:priorizar') && !vistaArchivados
-  const { semana, anio } = semanaISO()
 
   const cargarLotes = useCallback(
     async (archivados) => {
@@ -224,7 +223,15 @@ const Lotes = () => {
   }
 
   const acciones = {
-    onAutoasignar: (id) => ejecutar('tomar_lote', { p_lote_id: id }, 'No se pudo asignar el lote'),
+    // Tras pedírselo, el tablero pasa a "Programando" y resalta el lote
+    onAutoasignar: async (id) => {
+      const hecho = await ejecutar('tomar_lote', { p_lote_id: id }, 'No se pudo asignar el lote')
+      if (hecho) {
+        setFiltros({ ...FILTROS_VACIOS, estado: 'programando' })
+        setDestacado(id)
+      }
+      return hecho
+    },
     onDejar: async (lote) => {
       const confirmado = window.confirm(
         `¿Dejar el lote ${lote.codigo}? Volverá a pendientes para que otro programador se lo pida.`
@@ -330,6 +337,17 @@ const Lotes = () => {
         <h2 className="text-xs font-semibold tracking-wider uppercase text-slate-400">{g.seccion}</h2>
         <span className="text-xs text-slate-500">{g.lotes.length}</span>
         <div className="flex-1 h-px bg-slate-700" />
+        {/* Informe de todos los lotes en producción (sin aplicar los filtros del tablero) */}
+        {g.valor === 'produccion' && !vistaArchivados && puede(rol, 'lote:informe_produccion') && (
+          <button
+            onClick={handleInformeProduccion}
+            disabled={generandoInforme}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 rounded-lg transition-colors"
+          >
+            {generandoInforme ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileBarChart className="w-3.5 h-3.5" />}
+            Informe de producción
+          </button>
+        )}
       </div>
       {/* auto-rows-fr: dentro de cada sección, todas las tarjetas miden lo mismo */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-fr gap-4">
@@ -353,17 +371,11 @@ const Lotes = () => {
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <h1 className="text-xl font-bold text-slate-50">{vistaArchivados ? 'Lotes archivados' : 'Lotes'}</h1>
-            <span
-              title={`Semana ISO ${semana} de ${anio}`}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-slate-300 bg-slate-800 rounded-full"
-            >
-              <CalendarDays className="w-3.5 h-3.5" />
-              Semana {semana}
-            </span>
+            <SemanaActual />
           </div>
 
           <div className="flex items-center gap-4">
-            {profile?.nombre && <span className="text-sm text-slate-400">{profile.nombre}</span>}
+            {profile?.nombre && <span className="hidden sm:inline text-sm text-slate-400">{profile.nombre}</span>}
             <BotonTema />
             <button
               onClick={handleLogout}
@@ -386,17 +398,6 @@ const Lotes = () => {
         ) : (
           <>
             <div className="flex flex-wrap justify-end gap-3 mb-5">
-              {!vistaArchivados && puede(rol, 'lote:informe_produccion') && (
-                <button
-                  onClick={handleInformeProduccion}
-                  disabled={generandoInforme}
-                  className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 disabled:opacity-50 rounded-lg transition-colors mr-auto"
-                >
-                  {generandoInforme ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileBarChart className="w-4 h-4" />}
-                  Informe de producción
-                </button>
-              )}
-
               <button
                 onClick={() => setVistaArchivados((prev) => !prev)}
                 className="flex items-center gap-2 px-4 py-2 text-sm font-semibold text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"

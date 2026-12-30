@@ -60,6 +60,12 @@ const FILTRO_LECTURA = {
     f.origen_id !== uid && (f.destinatario_id === uid || (f.destinatario_rol && (rol === 'admin' || rol === f.destinatario_rol))),
 }
 
+// Editar: solo las filas que la política "editar" deja tocar
+const FILTRO_EDICION = {
+  // Una incidencia solo la edita quien la creó (o un admin)
+  incidencias: (f, uid, rol) => f.reportado_por === uid || rol === 'admin',
+}
+
 const FILTRO_BORRADO = {
   // Cancelar: solo si aún no se ha pedido, y quien la pidió o un gestor
   peticiones_consumible: (f, uid, rol) =>
@@ -292,7 +298,8 @@ class Consulta {
     } else if (this.operacion === 'update') {
       const cambios = prepararEscritura(this.payload)
       for (const columna of INMUTABLES[this.nombreTabla] ?? []) delete cambios[columna]
-      afectadas = filas.filter((f) => this.coincide(f))
+      const editable = FILTRO_EDICION[this.nombreTabla]
+      afectadas = filas.filter((f) => this.coincide(f) && (!editable || editable(f, usuarioActualId(), rolActual())))
       const ids = new Set(afectadas.map((f) => f.id))
       comprobarUnicos(this.nombreTabla, filas.map((f) => (ids.has(f.id) ? { ...f, ...cambios } : f)))
       afectadas.forEach((f) => {

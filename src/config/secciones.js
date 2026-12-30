@@ -65,6 +65,8 @@ export const SECCIONES = [
     descripcion: 'Material de oficina: pedidos y stock',
     color: 'from-rose-500 to-rose-700',
     permiso: 'seccion:consumibles',
+    // Quien no tiene acceso pero es de la oficina ve la tarjeta, bloqueada
+    bloqueadaPara: 'seccion:lotes',
   },
   {
     clave: 'usuarios',

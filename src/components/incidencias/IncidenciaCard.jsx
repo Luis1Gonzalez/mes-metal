@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { CheckCircle2, Clock, Image as ImageIcon, PencilRuler, UserCog } from 'lucide-react'
 
 const formatearFecha = (fecha) =>
@@ -8,14 +9,33 @@ const IncidenciaCard = ({ incidencia, onClick }) => {
   const resuelta = incidencia.tiempo_resolucion_minutos != null
 
   return (
-    <button
-      type="button"
+    // div con rol de botón (y no <button>) para poder llevar dentro el enlace al lote
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      className="w-full h-full flex flex-col text-left bg-slate-900 border border-slate-800 rounded-xl p-5 hover:border-slate-600 hover:-translate-y-0.5 transition-all animar-entrada"
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          onClick()
+        }
+      }}
+      className="cursor-pointer w-full h-full flex flex-col text-left bg-slate-900 border border-slate-800 rounded-xl p-5 hover:border-slate-600 hover:-translate-y-0.5 transition-all animar-entrada"
     >
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-slate-50 truncate">{incidencia.lote_codigo}</p>
+          {incidencia.lote_id ? (
+            <Link
+              to={`/lotes?lote=${incidencia.lote_id}`}
+              onClick={(e) => e.stopPropagation()}
+              title="Ver el lote en el tablero"
+              className="block text-sm font-semibold text-sky-400 hover:text-sky-300 hover:underline truncate"
+            >
+              {incidencia.lote_codigo}
+            </Link>
+          ) : (
+            <p className="text-sm font-semibold text-slate-50 truncate">{incidencia.lote_codigo}</p>
+          )}
           <p className="text-xs text-slate-500 mt-0.5">
             {formatearFecha(incidencia.fecha_reporte)} · {incidencia.reportado_por}
           </p>
@@ -61,7 +81,7 @@ const IncidenciaCard = ({ incidencia, onClick }) => {
           </span>
         )}
       </div>
-    </button>
+    </div>
   )
 }
 

@@ -9,9 +9,10 @@ const CerrarFaseModal = ({ lote, onClose, onConfirmar }) => {
   const [nota, setNota] = useState('')
   const [guardando, setGuardando] = useState(false)
 
+  // Lote antiguo en "Lanzado a producción" (fuera del proceso): empieza la primera fase
   const indice = nombres.indexOf(lote.fase_actual)
-  const siguiente = nombres[indice + 1]
-  const esInicio = indice === 0 && siguiente
+  const esInicio = indice === -1
+  const siguiente = esInicio ? nombres[0] : nombres[indice + 1]
 
   const titulo = esInicio
     ? `Empezar ${nombreVisible(siguiente)}`

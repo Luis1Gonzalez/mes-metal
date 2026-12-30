@@ -37,8 +37,16 @@ const buscarLote = (id) => {
   return lote
 }
 
+// Fases del proceso, en orden (sin las antiguas que ya no forman parte de él)
 const nombresFases = () =>
-  [...tabla('fases_produccion')].sort((a, b) => a.orden - b.orden).map((f) => f.nombre)
+  [...tabla('fases_produccion')].filter((f) => f.en_proceso !== false).sort((a, b) => a.orden - b.orden).map((f) => f.nombre)
+
+// Siguiente fase del proceso; desde una fase antigua, la primera con mayor orden
+const faseSiguiente = (fase) => {
+  const todas = [...tabla('fases_produccion')].sort((a, b) => a.orden - b.orden)
+  const orden = todas.find((f) => f.nombre === fase)?.orden ?? 0
+  return todas.find((f) => f.en_proceso !== false && f.orden > orden)?.nombre ?? null
+}
 
 // Historial en orden cronológico (a igual fecha, por orden de inserción)
 const historialDe = (loteId) =>
@@ -158,8 +166,9 @@ const funciones = {
     const lote = buscarLote(p_lote_id)
 
     if (lote.estado !== 'programando') throw new ErrorRpc('El lote no está en programación.')
-    if (lote.programador_id !== usuario.id && usuario.rol !== 'admin') {
-      throw new ErrorRpc('Solo quien programa el lote puede finalizarlo.', '42501')
+    const involucrado = tabla('lote_involucrados').some((i) => i.lote_id === lote.id && i.usuario_id === usuario.id)
+    if (lote.programador_id !== usuario.id && !involucrado && !puede(usuario.rol, 'lote:finalizar_ajeno')) {
+      throw new ErrorRpc('Solo quien programa el lote o un programador involucrado puede finalizarlo.', '42501')
     }
     if (!Number.isInteger(p_puesto) || p_puesto < 1 || p_puesto > TOTAL_PUESTOS) {
       throw new ErrorRpc('El puesto debe estar entre 1 y 27.')
@@ -195,8 +204,7 @@ const funciones = {
     const lote = buscarLote(p_lote_id)
     if (lote.fase_actual == null || lote.estado === 'finalizada') throw new ErrorRpc('El lote no está en producción.')
 
-    const fases = nombresFases()
-    const siguiente = fases[fases.indexOf(lote.fase_actual) + 1]
+    const siguiente = faseSiguiente(lote.fase_actual)
 
     // Nota opcional de quien cierra la fase: se guarda con la fase que se cierra
     const nota = String(p_nota ?? '').trim()
@@ -442,8 +450,17 @@ const funciones = {
       tabla('consumibles').push(consumible)
     }
 
+    // Si ya está en "A pedir", se suma la cantidad en vez de repetirlo
+    const yaPedido = tabla('peticiones_consumible')
+      .filter((p) => p.consumible_id === consumible.id && p.estado === 'a_pedir')
+      .sort((x, y) => x.created_at.localeCompare(y.created_at))[0]
+    if (yaPedido) {
+      yaPedido.cantidad += p_cantidad
+      return yaPedido
+    }
+
     const peticion = {
-      id: crypto.randomUUID(), consumible_id: consumible.id, cantidad: p_cantidad, estado: 'a_pedir',
+      id: crypto.randomUUID(), consumible_id: consumible.id, cantidad: p_cantidad, cantidad_recibida: 0, estado: 'a_pedir',
       nota: String(p_nota ?? '').trim() || null, solicitado_por: usuario.id, pedido_por: null, recibido_por: null,
       created_at: new Date().toISOString(), pedido_at: null, recibido_at: null,
     }
@@ -460,6 +477,16 @@ const funciones = {
     const peticion = tabla('peticiones_consumible').find((p) => p.id === p_peticion_id && p.estado === 'a_pedir')
     if (!peticion) throw new ErrorRpc('La petición no existe o ya estaba pedida.')
 
+    // Si ya hay un pedido en camino del mismo artículo (sin nada recibido), se suma a él
+    const enCamino = tabla('peticiones_consumible')
+      .filter((p) => p.consumible_id === peticion.consumible_id && p.estado === 'pedido' && !p.cantidad_recibida)
+      .sort((x, y) => x.pedido_at.localeCompare(y.pedido_at))[0]
+    if (enCamino) {
+      enCamino.cantidad += peticion.cantidad
+      reemplazarTabla('peticiones_consumible', tabla('peticiones_consumible').filter((p) => p.id !== peticion.id))
+      return enCamino
+    }
+
     Object.assign(peticion, { estado: 'pedido', pedido_por: usuario.id, pedido_at: new Date().toISOString() })
     const c = tabla('consumibles').find((x) => x.id === peticion.consumible_id)
     if (peticion.solicitado_por) {
@@ -471,21 +498,34 @@ const funciones = {
     return peticion
   },
 
-  marcar_consumible_recibido({ p_peticion_id }) {
-    const usuario = exigir('consumible:gestionar', 'tramitar pedidos de consumibles')
+  // Recibir todo o parte; lo recibido suma al stock. Se cierra al llegar todo o con "dar por servido"
+  recibir_consumible({ p_peticion_id, p_cantidad, p_dar_por_servido = false }) {
+    const usuario = exigir('consumible:gestionar', 'recibir pedidos de consumibles')
+    if (!Number.isInteger(p_cantidad) || p_cantidad < 0) throw new ErrorRpc('Indica cuánto ha llegado.')
+    if (p_cantidad === 0 && !p_dar_por_servido) throw new ErrorRpc('Indica cuánto ha llegado o márcalo como servido.')
     const peticion = tabla('peticiones_consumible').find((p) => p.id === p_peticion_id && p.estado === 'pedido')
     if (!peticion) throw new ErrorRpc('La petición no existe o no está pedida.')
 
-    Object.assign(peticion, { estado: 'recibido', recibido_por: usuario.id, recibido_at: new Date().toISOString() })
+    peticion.cantidad_recibida = (peticion.cantidad_recibida ?? 0) + p_cantidad
     const c = tabla('consumibles').find((x) => x.id === peticion.consumible_id)
-    c.stock += peticion.cantidad
-    if (peticion.solicitado_por) {
-      avisar({
-        tipo: 'peticion_recibida', destinatario_id: peticion.solicitado_por, origen_id: usuario.id, referencia_id: peticion.id,
-        mensaje: `Ha llegado: ${peticion.cantidad} ${c.unidad} de ${c.nombre}`,
-      })
+    c.stock += p_cantidad
+
+    if (peticion.cantidad_recibida >= peticion.cantidad || p_dar_por_servido) {
+      Object.assign(peticion, { estado: 'recibido', recibido_por: usuario.id, recibido_at: new Date().toISOString() })
+      if (peticion.solicitado_por) {
+        avisar({
+          tipo: 'peticion_recibida', destinatario_id: peticion.solicitado_por, origen_id: usuario.id, referencia_id: peticion.id,
+          mensaje: `Ha llegado: ${peticion.cantidad_recibida} ${c.unidad} de ${c.nombre}`,
+        })
+      }
     }
     return peticion
+  },
+
+  marcar_consumible_recibido({ p_peticion_id }) {
+    const peticion = tabla('peticiones_consumible').find((p) => p.id === p_peticion_id)
+    const pendiente = peticion ? Math.max(peticion.cantidad - (peticion.cantidad_recibida ?? 0), 0) : 0
+    return funciones.recibir_consumible({ p_peticion_id, p_cantidad: pendiente, p_dar_por_servido: true })
   },
 
   ajustar_stock_consumible({ p_consumible_id, p_delta }) {

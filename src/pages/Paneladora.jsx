@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, Construction } from 'lucide-react'
 import { useAuth } from '../context/authContexto'
 import BotonTema from '../components/BotonTema'
+import SemanaActual from '../components/SemanaActual'
 
 const PESTANAS = [
   { clave: 'programas', titulo: 'Programas', texto: 'Aquí se gestionarán los programas de la paneladora.' },
@@ -24,6 +25,7 @@ const Paneladora = () => {
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <h1 className="text-xl font-bold text-slate-50">Paneladora</h1>
+            <SemanaActual />
           </div>
           <div className="flex items-center gap-4">
             <span className="text-sm text-slate-400">{profile?.nombre}</span>

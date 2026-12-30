@@ -10,6 +10,7 @@ import ChapaStockTable from '../components/chapa/ChapaStockTable'
 import RetalAltaRapida from '../components/chapa/RetalAltaRapida'
 import RetalesAgrupados from '../components/chapa/RetalesAgrupados'
 import BotonTema from '../components/BotonTema'
+import SemanaActual from '../components/SemanaActual'
 
 const Chapa = () => {
   const navigate = useNavigate()
@@ -169,6 +170,7 @@ const Chapa = () => {
               </Link>
             )}
             <h1 className="text-xl font-bold text-slate-50">Chapa</h1>
+            <SemanaActual />
           </div>
 
           <div className="flex items-center gap-3">

@@ -9,6 +9,7 @@ import MultitoolDetailModal from '../components/herramientas/MultitoolDetailModa
 import InventarioTable from '../components/herramientas/InventarioTable'
 import HerramientaForm from '../components/herramientas/HerramientaForm'
 import BotonTema from '../components/BotonTema'
+import SemanaActual from '../components/SemanaActual'
 
 const Herramientas = () => {
   const navigate = useNavigate()
@@ -140,6 +141,7 @@ const Herramientas = () => {
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <h1 className="text-xl font-bold text-slate-50">Herramientas</h1>
+            <SemanaActual />
           </div>
 
           <div className="flex items-center gap-3">

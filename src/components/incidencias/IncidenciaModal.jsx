@@ -51,17 +51,18 @@ const IncidenciaModal = ({ incidencia, onClose, onDelete, onEditar, onVerLote })
       >
         <div className="flex items-center justify-between p-6 border-b border-slate-800 print:hidden">
           <div>
-            <p className="flex items-center gap-2 text-sm text-slate-400">
-              {incidencia.lote_codigo}
-              {onVerLote && incidencia.lote_id && (
-                <button
-                  onClick={() => onVerLote(incidencia)}
-                  className="flex items-center gap-1 text-xs font-medium text-sky-400 hover:text-sky-300"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" /> Ver lote
-                </button>
-              )}
-            </p>
+            {onVerLote && incidencia.lote_id ? (
+              <button
+                onClick={() => onVerLote(incidencia)}
+                title="Ver el lote en el tablero"
+                className="flex items-center gap-1.5 text-sm font-medium text-sky-400 hover:text-sky-300 hover:underline"
+              >
+                {incidencia.lote_codigo}
+                <ExternalLink className="w-3.5 h-3.5" />
+              </button>
+            ) : (
+              <p className="text-sm text-slate-400">{incidencia.lote_codigo}</p>
+            )}
             <h2 className="text-xl font-bold text-slate-50">Detalle de incidencia</h2>
           </div>
           <button
@@ -123,13 +124,14 @@ const IncidenciaModal = ({ incidencia, onClose, onDelete, onEditar, onVerLote })
           <div>
             <p className="text-xs text-slate-500 print:text-black uppercase tracking-wide mb-2">Imágenes adjuntas</p>
             {incidencia.imagenes_urls.length > 0 ? (
-              <div className="grid grid-cols-2 gap-3">
+              // Dos por fila, también al imprimir; cada imagen dentro de su caja
+              <div className="grid grid-cols-2 gap-3 print:gap-2">
                 {incidencia.imagenes_urls.map((url) => (
                   <img
                     key={url}
                     src={url}
                     alt={`Evidencia de incidencia en lote ${incidencia.lote_codigo}`}
-                    className="rounded-lg border border-slate-800 print:border-black w-full max-h-64 object-contain bg-slate-950 print:bg-transparent"
+                    className="box-border w-full max-w-full max-h-64 rounded-lg border border-slate-800 print:border-black object-contain bg-slate-950 print:bg-transparent print:break-inside-avoid"
                   />
                 ))}
               </div>

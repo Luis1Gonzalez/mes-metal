@@ -1,11 +1,11 @@
 import { forwardRef, useState } from 'react'
 import {
   Pencil, Check, X, UserPlus, Users, CheckCircle2, PlayCircle, ArrowRightCircle,
-  Archive, ChevronLeft, GripVertical, Eye, Plus,
+  Archive, ChevronLeft, ChevronUp, ChevronDown, GripVertical, Eye, Plus,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/authContexto'
-import { puede, esProgramadorDelLote, puedeEditarCodigoLote } from '../../config/permisos'
+import { puede, esProgramadorDelLote, esInvolucradoEnLote, puedeEditarCodigoLote } from '../../config/permisos'
 import { useFases } from '../../context/fasesContexto'
 import { estadoVisibleLote } from '../../utils/filtrosLotes'
 import { generarInformeLotePdf } from '../../utils/generarInformeLotePdf'
@@ -59,12 +59,14 @@ const LoteCard = forwardRef(function LoteCard(
   const [avanzando, setAvanzando] = useState(false)
   const [archivando, setArchivando] = useState(false)
   const [imprimiendo, setImprimiendo] = useState(false)
-  const [modal, setModal] = useState(null) // 'fases' | 'deshacer' | 'involucrados' | 'incidencias' | 'notas'
+  const [modal, setModal] = useState(null) // 'fases' | 'deshacer' | 'involucrados' | 'incidencias'
+  const [notasAbiertas, setNotasAbiertas] = useState(false)
 
   const rol = profile?.role
   const estadoVisible = estadoVisibleLote(lote, fases.nombres)
   const estilo = ESTILO_ESTADO[estadoVisible]
   const esMio = esProgramadorDelLote(lote, user?.id)
+  const esInvolucrado = esInvolucradoEnLote(lote, user?.id)
   const enProgramacion = lote.estado === 'pendiente' || lote.estado === 'programando'
   const enProduccion = lote.fase_actual != null && lote.estado !== 'finalizada'
   const tieneHistorialDeFases = lote.fase_actual != null || lote.estado === 'finalizada'
@@ -79,13 +81,11 @@ const LoteCard = forwardRef(function LoteCard(
   // En programación se cuentan todas; después, solo las creadas mientras se programaba
   const numIncidencias = enProgramacion ? lote.num_incidencias : lote.num_incidencias_programacion
 
-  // Texto del botón de avance: en la primera fase (lanzado, aún sin empezar)
-  // es "Empezar <siguiente>"; en las demás, "Finalizar <actual>"
-  const indiceFase = fases.nombres.indexOf(lote.fase_actual)
-  const textoAvance =
-    indiceFase === 0 && fases.nombres[1]
-      ? `Empezar ${fases.nombreVisible(fases.nombres[1])}`
-      : `Finalizar ${fases.nombreVisible(lote.fase_actual)}`
+  // Texto del botón de avance: "Finalizar <actual>". Los lotes antiguos que
+  // aún esperan en "Lanzado a producción" (fuera del proceso) muestran "Empezar <primera>".
+  const textoAvance = !fases.nombres.includes(lote.fase_actual) && fases.nombres[0]
+    ? `Empezar ${fases.nombreVisible(fases.nombres[0])}`
+    : `Finalizar ${fases.nombreVisible(lote.fase_actual)}`
 
   const handleGuardarCodigo = async (e) => {
     e.preventDefault()
@@ -152,6 +152,8 @@ const LoteCard = forwardRef(function LoteCard(
     }
   }
 
+  // Dejar e Involucrar: solo el dueño. Finalizar: el dueño o un involucrado
+  // (verde), o un rol que puede finalizar lotes ajenos (ámbar, con confirmación).
   if (lote.estado === 'programando' && esMio) {
     if (puede(rol, 'lote:dejar')) {
       accionIzquierda = (
@@ -166,14 +168,32 @@ const LoteCard = forwardRef(function LoteCard(
         </button>
       )
     }
-    if (puede(rol, 'lote:finalizar_programacion')) {
-      accionesDerecha.push(
-        <button key="finalizar" onClick={() => onFinalizar(lote)} className={`${accionPequena} text-white bg-emerald-600 hover:bg-emerald-500`}>
-          <CheckCircle2 className="w-3.5 h-3.5" />
-          Finalizar
-        </button>
-      )
-    }
+  }
+
+  if (lote.estado === 'programando' && (esMio || esInvolucrado) && puede(rol, 'lote:finalizar_programacion')) {
+    accionesDerecha.push(
+      <button key="finalizar" onClick={() => onFinalizar(lote)} className={`${accionPequena} text-white bg-emerald-600 hover:bg-emerald-500`}>
+        <CheckCircle2 className="w-3.5 h-3.5" />
+        Finalizar
+      </button>
+    )
+  } else if (lote.estado === 'programando' && puede(rol, 'lote:finalizar_ajeno')) {
+    accionesDerecha.push(
+      <button
+        key="finalizar-ajeno"
+        onClick={() => {
+          const confirmado = window.confirm(
+            `El lote ${lote.codigo} lo está programando ${lote.programador_nombre}. ¿Seguro que quieres finalizarlo tú?`
+          )
+          if (confirmado) onFinalizar(lote)
+        }}
+        title={`Finalizar en nombre de ${lote.programador_nombre}`}
+        className={`${accionPequena} text-amber-200 bg-amber-500/10 hover:bg-amber-500/20 border border-dashed border-amber-400/60`}
+      >
+        <CheckCircle2 className="w-3.5 h-3.5" />
+        Finalizar
+      </button>
+    )
   }
 
   if (lote.estado === 'programado' && !lote.fase_actual && puede(rol, 'lote:lanzar')) {
@@ -182,9 +202,9 @@ const LoteCard = forwardRef(function LoteCard(
         key="lanzar"
         onClick={conEstado(setLanzando, () => onLanzarProduccion(lote))}
         disabled={lanzando}
-        className={`${accionPequena} px-4 text-purple-200 bg-purple-500/10 hover:bg-purple-500/20 border border-dashed border-purple-400/50`}
+        className="flex items-center gap-2 px-4 h-9 text-sm font-semibold rounded-lg text-purple-200 bg-purple-500/10 hover:bg-purple-500/20 border border-dashed border-purple-400/50 disabled:opacity-50 transition-colors"
       >
-        <PlayCircle className="w-3.5 h-3.5" />
+        <PlayCircle className="w-4 h-4" />
         {lanzando ? 'Lanzando...' : 'Lanzar a producción'}
       </button>
     )
@@ -236,7 +256,7 @@ const LoteCard = forwardRef(function LoteCard(
         <button
           onClick={() => setModal('incidencias')}
           title="Ver las incidencias del lote"
-          className="flex items-center gap-1 px-2.5 text-xs font-semibold text-amber-300 hover:bg-slate-700 border-r border-slate-600 transition-colors"
+          className="basis-[30%] shrink-0 flex items-center justify-center gap-1 text-xs font-semibold text-amber-300 hover:bg-slate-700 border-r border-slate-600 transition-colors"
         >
           <Eye className="w-3.5 h-3.5" />
           {numIncidencias}
@@ -258,7 +278,7 @@ const LoteCard = forwardRef(function LoteCard(
       title={numIncidencias === 0 ? 'Sin incidencias durante la programación' : 'Incidencias registradas durante la programación'}
       className="flex items-stretch min-w-0 text-xs font-semibold text-slate-200 bg-slate-800/70 hover:bg-slate-700 border border-slate-600 rounded-lg overflow-hidden transition-colors disabled:opacity-40 disabled:hover:bg-slate-800/70"
     >
-      <span className={`flex items-center gap-1 px-2.5 border-r border-slate-600 ${numIncidencias > 0 ? 'text-amber-300' : ''}`}>
+      <span className={`basis-[30%] shrink-0 flex items-center justify-center gap-1 border-r border-slate-600 ${numIncidencias > 0 ? 'text-amber-300' : ''}`}>
         <Eye className="w-3.5 h-3.5" />
         {numIncidencias > 0 && numIncidencias}
       </span>
@@ -285,7 +305,7 @@ const LoteCard = forwardRef(function LoteCard(
       <div key="incidencias" className={`grid ${tieneHistorialDeFases ? 'col-span-2' : ''}`}>{botonIncidencias}</div>
     ),
     veNotas && escribeNotas && (
-      <button key="nota" onClick={() => setModal('notas')} className={contorno}>
+      <button key="nota" onClick={() => setNotasAbiertas(true)} className={contorno}>
         <span className="truncate">Añadir nota</span>
       </button>
     ),
@@ -293,17 +313,20 @@ const LoteCard = forwardRef(function LoteCard(
 
   const columnas = botonesInferiores.length > 2 ? 'grid-cols-3' : 'grid-cols-2'
   const ultimaNota = lote.notas.at(-1)
+  const palabrasCodigo = lote.codigo.trim().split(/\s+/)
+  const codigoBase = palabrasCodigo.slice(0, 2).join(' ')
+  const codigoExtra = palabrasCodigo.slice(2).join(' ')
 
   return (
     <>
       <div
         ref={ref}
         style={estiloArrastre}
-        className={`siempre-oscuro h-full flex flex-col bg-slate-900 border border-slate-800 rounded-xl p-5 animar-entrada ${destacado ? 'animar-destacado border-amber-400/60' : ''}`}
+        className={`siempre-oscuro relative h-full flex flex-col bg-slate-900 border border-slate-800 rounded-xl p-5 animar-entrada ${destacado ? 'animar-destacado border-amber-400/60' : ''}`}
       >
         {/* Cabecera: código y estado */}
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex items-start gap-1.5 min-w-0 flex-1">
             {arrastre && (
               <button
                 {...arrastre}
@@ -331,9 +354,11 @@ const LoteCard = forwardRef(function LoteCard(
                 </button>
               </form>
             ) : (
-              <>
-                <p className="text-sm font-bold text-slate-50 truncate">{lote.codigo}</p>
-                {puedeEditarCodigo && (
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  {/* Las dos primeras palabras ("26LOTE 51/02_5") no se parten nunca */}
+                  <p className="text-sm font-bold text-slate-50 whitespace-nowrap">{codigoBase}</p>
+                  {puedeEditarCodigo && (
                   <button
                     onClick={() => {
                       setCodigoEditado(lote.codigo)
@@ -345,7 +370,10 @@ const LoteCard = forwardRef(function LoteCard(
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                 )}
-              </>
+                </div>
+                {/* Lo que se escribió detrás del código, debajo y en gris */}
+                {codigoExtra && <p className="mt-0.5 text-xs text-slate-400 break-words">{codigoExtra}</p>}
+              </div>
             )}
           </div>
 
@@ -402,34 +430,30 @@ const LoteCard = forwardRef(function LoteCard(
 
         {veNotas && (
           <button
-            onClick={() => setModal('notas')}
-            className="mt-3 text-xs text-center text-slate-500 hover:text-slate-300 truncate transition-colors"
+            onClick={() => setNotasAbiertas(true)}
+            className="mt-3 flex items-center justify-center gap-1.5 min-w-0 text-xs text-slate-500 hover:text-slate-300 transition-colors"
             title={ultimaNota ? ultimaNota.texto : undefined}
           >
-            {ultimaNota
-              ? `${lote.notas.length} ${lote.notas.length === 1 ? 'nota' : 'notas'} · ${ultimaNota.autor_nombre}: ${ultimaNota.texto}`
-              : 'Sin notas'}
+            <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">
+              {ultimaNota
+                ? `${lote.notas.length} ${lote.notas.length === 1 ? 'nota' : 'notas'} · ${ultimaNota.autor_nombre}: ${ultimaNota.texto}`
+                : escribeNotas ? 'Sin notas · añadir' : 'Sin notas'}
+            </span>
           </button>
         )}
-      </div>
 
-      {modal === 'fases' && <LoteFasesModal lote={lote} onClose={() => setModal(null)} />}
-      {modal === 'deshacer' && (
-        <DeshacerFaseModal lote={lote} onClose={() => setModal(null)} onConfirmar={onDeshacerFase} />
-      )}
-      {modal === 'incidencias' && (
-        <IncidenciasLoteModal lote={lote} soloProgramacion={!enProgramacion} onClose={() => setModal(null)} />
-      )}
-      {modal === 'notas' && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setModal(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col">
-            <div className="flex items-center justify-between p-5 border-b border-slate-800">
-              <h2 className="text-lg font-bold text-slate-50">Notas de {lote.codigo}</h2>
-              <button onClick={() => setModal(null)} className="text-slate-400 hover:text-slate-50 transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="px-5 pb-5 overflow-y-auto">
+        {/* Notas de las fases: se despliegan sobre la propia tarjeta (sin cambiar su altura) */}
+        {veNotas && notasAbiertas && (
+          <div className="absolute inset-x-0 bottom-0 z-10 max-h-[90%] flex flex-col bg-slate-900 border-t border-slate-700 rounded-b-xl shadow-2xl animar-entrada">
+            <button
+              onClick={() => setNotasAbiertas(false)}
+              className="flex items-center justify-between gap-2 px-5 py-3 text-xs font-semibold text-slate-300 hover:text-slate-50 border-b border-slate-800"
+            >
+              Notas de las fases{lote.notas.length > 0 && ` (${lote.notas.length})`}
+              <ChevronDown className="w-4 h-4" />
+            </button>
+            <div className="px-5 pb-4 overflow-y-auto">
               <NotasLote
                 lote={lote}
                 usuarioId={user?.id}
@@ -439,7 +463,15 @@ const LoteCard = forwardRef(function LoteCard(
               />
             </div>
           </div>
-        </div>
+        )}
+      </div>
+
+      {modal === 'fases' && <LoteFasesModal lote={lote} onClose={() => setModal(null)} />}
+      {modal === 'deshacer' && (
+        <DeshacerFaseModal lote={lote} onClose={() => setModal(null)} onConfirmar={onDeshacerFase} />
+      )}
+      {modal === 'incidencias' && (
+        <IncidenciasLoteModal lote={lote} soloProgramacion={!enProgramacion} onClose={() => setModal(null)} />
       )}
       {modal === 'involucrados' && (
         <InvolucradosModal lote={lote} onClose={() => setModal(null)} onGuardar={onGuardarInvolucrados} />

@@ -68,8 +68,12 @@ export const construirInformeProduccion = (lotes, catalogoFases, fechaDatos = ne
   // Orden de cada lote en la cola de producción (1 = el más prioritario)
   const orden = new Map([...lotes].sort((a, b) => a.prioridad - b.prioridad).map((l, i) => [l, i + 1]))
 
-  // Resumen por fase
-  const porFase = new Map(catalogoFases.fases.map((f) => [f.nombre, []]))
+  // Resumen por fase. Los lotes antiguos que siguen en "Lanzado a producción"
+  // (fase fuera del proceso) van en su propio grupo, al principio.
+  const delProceso = new Set(catalogoFases.fases.map((f) => f.nombre))
+  const antiguas = [...new Set(lotes.map((l) => l.fase_actual).filter((f) => !delProceso.has(f)))]
+  const listaFases = [...antiguas.map((nombre) => ({ nombre })), ...catalogoFases.fases]
+  const porFase = new Map(listaFases.map((f) => [f.nombre, []]))
   lotes.forEach((l) => porFase.get(l.fase_actual)?.push(l))
 
   doc.setFont('helvetica', 'bold')
@@ -80,7 +84,7 @@ export const construirInformeProduccion = (lotes, catalogoFases, fechaDatos = ne
 
   doc.setFontSize(9)
   const anchoResumen = ANCHO / 3
-  catalogoFases.fases.forEach((f, i) => {
+  listaFases.forEach((f, i) => {
     const col = i % 3
     if (col === 0 && i > 0) y += 6
     const x = MARGEN + col * anchoResumen
@@ -95,7 +99,7 @@ export const construirInformeProduccion = (lotes, catalogoFases, fechaDatos = ne
   y += 12
 
   // Detalle por fase (solo las que tienen lotes)
-  const conLotes = catalogoFases.fases.filter((f) => porFase.get(f.nombre).length > 0)
+  const conLotes = listaFases.filter((f) => porFase.get(f.nombre).length > 0)
 
   if (conLotes.length === 0) {
     doc.setFont('helvetica', 'italic')

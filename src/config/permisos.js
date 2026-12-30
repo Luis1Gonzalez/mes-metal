@@ -24,7 +24,7 @@ const REGLAS = {
   'seccion:herramientas': OFICINA,
   'seccion:piezas': OFICINA,
   'seccion:chapa': [...OFICINA, 'operario'],
-  'seccion:consumibles': OFICINA,
+  'seccion:consumibles': ['programador', 'jefe_seccion'], // el resto de la oficina ve la tarjeta bloqueada
   'seccion:paneladora': OFICINA,
   'seccion:usuarios': [],
 
@@ -35,9 +35,10 @@ const REGLAS = {
   'lote:priorizar': ['jefe_seccion'],
   'lote:tomar': ['programador', 'jefe_seccion'],
   'lote:dejar': ['programador', 'jefe_seccion'], // solo el que lo programa
-  'lote:finalizar_programacion': ['programador', 'jefe_seccion'], // solo el que lo programa
+  'lote:finalizar_programacion': ['programador', 'jefe_seccion'], // el dueño o un involucrado
+  'lote:finalizar_ajeno': ['jefe_seccion'], // finalizar un lote que programa otro
   'lote:involucrar': ['programador', 'jefe_seccion'], // solo el que lo programa
-  'lote:lanzar': ['jefe_turno'],
+  'lote:lanzar': ['programador', 'jefe_turno', 'jefe_seccion'],
   'lote:avanzar_fase': ['jefe_turno', 'jefe_procesos'],
   'lote:deshacer_fase': ['jefe_turno', 'jefe_procesos'],
   'lote:notas': JEFES, // escribir notas sueltas y editarlas
@@ -53,9 +54,10 @@ const REGLAS = {
   'incidencia:gestionar_ingenieros': ['programador'],
 
   // Consumibles de oficina
-  'consumible:solicitar': OFICINA,
-  'consumible:usar': OFICINA,
-  'consumible:gestionar': ['jefe_seccion'], // tramitar pedidos y editar el catálogo
+  // Quien entra en la sección lo gestiona todo
+  'consumible:solicitar': ['programador', 'jefe_seccion'],
+  'consumible:usar': ['programador', 'jefe_seccion'],
+  'consumible:gestionar': ['programador', 'jefe_seccion'], // tramitar, recibir y editar el catálogo
 
   // Usuarios
   'usuarios:asignar_roles': [],
@@ -71,6 +73,8 @@ export const puede = (rol, accion) => {
 
 // Reglas que dependen también de quién es el usuario respecto al lote
 export const esProgramadorDelLote = (lote, userId) => lote.programador_id === userId
+
+export const esInvolucradoEnLote = (lote, userId) => (lote.involucrados ?? []).some((u) => u.id === userId)
 
 export const puedeEditarCodigoLote = (rol, lote, userId) =>
   lote.estado === 'pendiente' && (puede(rol, 'lote:editar_codigo') || lote.creado_por === userId)

@@ -6,12 +6,14 @@ import { siguienteCodigoLote } from '../../utils/codigoLote'
 export const PASSWORD_DEMO = 'demo1234'
 
 // Igual que la tabla fases_produccion de supabase/migrations
+// "Pendiente" (Lanzado a producción) ya no es parte del proceso: se conserva
+// solo para lotes e historial antiguos (en_proceso = false)
 const FASES = [
-  ['Pendiente', '#7c3aed', 'Lanzado a producción'], ['Punzonado', '#0891b2'],
-  ['Plegado', '#0d9488'], ['Soldadura', '#ca8a04'], ['Pintura', '#ea580c'],
-  ['Montaje', '#dc2626'], ['Verificación', '#db2777'], ['Almacén', '#475569'], ['Despacho', '#16a34a'],
-].map(([nombre, color, nombre_visible = null], i) => ({ nombre, orden: i + 1, nombre_visible, color }))
-const NOMBRES_FASES = FASES.map((f) => f.nombre)
+  ['Pendiente', '#64748b', 'Lanzado a producción', false], ['Punzonado', '#0284c7'],
+  ['Plegado', '#4338ca'], ['Soldadura', '#65a30d'], ['Pintura', '#c026d3'],
+  ['Montaje', '#92400e'], ['Verificación', '#db2777'], ['Almacén', '#475569'], ['Despacho', '#1d4ed8'],
+].map(([nombre, color, nombre_visible = null, en_proceso = true], i) => ({ nombre, orden: i + 1, nombre_visible, color, en_proceso }))
+const NOMBRES_FASES = FASES.filter((f) => f.en_proceso).map((f) => f.nombre)
 
 export const USUARIOS_DEMO = [
   { id: 'u-programador-1', email: 'programador@demo.local', nombre: 'Laura Martín', role: 'programador', descripcion: 'Se asigna lotes, los programa y los deja en estantería.' },
@@ -90,7 +92,7 @@ export const crearDatosEjemplo = () => {
   ]
 
   const enProduccion = [
-    { codigo: '26LOTE 25/26_1', fase: 'Pendiente', horas: 6, dias: 5 },
+    { codigo: '26LOTE 25/26_1', fase: 'Punzonado', horas: 6, dias: 5 },
     { codigo: '26LOTE 24/26_2', fase: 'Plegado', horas: 40, dias: 6 },
     { codigo: '26LOTE 22/24_1', fase: 'Pintura', horas: 90, dias: 8 },
   ]
@@ -303,19 +305,21 @@ export const crearDatosEjemplo = () => {
     id: id('cons'), nombre, unidad, stock, favorito, stock_minimo, created_at: haceDias(40),
   }))
   const idConsumible = (nombre) => consumibles.find((c) => c.nombre === nombre).id
-  const peticion = (nombre, cantidad, estado, solicitante, horas) => ({
+  const peticion = (nombre, cantidad, estado, solicitante, horas, recibida = 0) => ({
     id: id('pet'), consumible_id: idConsumible(nombre), cantidad, estado, nota: null,
     solicitado_por: solicitante, created_at: haceHoras(horas),
     pedido_por: estado !== 'a_pedir' ? 'u-jefe-seccion' : null,
     pedido_at: estado !== 'a_pedir' ? haceHoras(horas - 2) : null,
     recibido_por: estado === 'recibido' ? 'u-jefe-seccion' : null,
     recibido_at: estado === 'recibido' ? haceHoras(horas - 20) : null,
+    cantidad_recibida: estado === 'recibido' ? cantidad : recibida,
   })
   const peticiones_consumible = [
     peticion('Folios A4', 5, 'a_pedir', 'u-programador-1', 2),
-    peticion('Rotuladores permanentes', 2, 'a_pedir', 'u-jefe-turno', 26),
+    peticion('Rotuladores permanentes', 2, 'a_pedir', 'u-programador-2', 26),
     peticion('Tóner impresora oficina', 2, 'pedido', 'u-programador-2', 50),
-    peticion('Cinta de embalar', 6, 'recibido', 'u-jefe-procesos', 100),
+    peticion('Guantes de trabajo', 4, 'pedido', 'u-jefe-seccion', 70, 1), // llegó una parte
+    peticion('Cinta de embalar', 6, 'recibido', 'u-programador-1', 100),
   ]
 
   return {

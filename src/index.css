@@ -105,3 +105,9 @@ html.tema-claro .siempre-oscuro {
   --color-rose-300: oklch(81% 0.117 11.638);
   --color-green-300: oklch(87.1% 0.15 154.449);
 }
+
+/* Impresión (p. ej. el detalle de una incidencia): siempre en vertical */
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}

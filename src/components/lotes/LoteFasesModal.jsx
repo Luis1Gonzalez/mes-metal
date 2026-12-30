@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { X, CheckCircle2, Circle, Loader2 } from 'lucide-react'
 import { supabase } from '../../lib/supabaseClient'
-import { calcularFasesConEstado } from '../../utils/calcularFasesConEstado'
+import { calcularFasesConEstado, LANZADO } from '../../utils/calcularFasesConEstado'
 import { useFases } from '../../context/fasesContexto'
 
 const formatFechaHora = (fecha) => {
@@ -96,7 +96,7 @@ const LoteFasesModal = ({ lote, onClose }) => {
 
                     {f.fechaInicio && (
                       <div className="text-xs text-slate-500 mt-0.5 space-y-0.5">
-                        <p>Inicio: {formatFechaHora(f.fechaInicio)}</p>
+                        <p>{f.fase === LANZADO ? 'Fecha' : 'Inicio'}: {formatFechaHora(f.fechaInicio)}</p>
                         {f.fechaFin && <p>Fin: {formatFechaHora(f.fechaFin)}</p>}
                         {f.cambiadoPor && <p>Por: {f.cambiadoPor}</p>}
                         {f.duracion && <p>Duración: {f.duracion}</p>}

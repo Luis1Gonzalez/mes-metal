@@ -10,6 +10,7 @@ import IncidenciaForm from '../components/incidencias/IncidenciaForm'
 import IncidenciaModal from '../components/incidencias/IncidenciaModal'
 import IngenierosModal from '../components/incidencias/IngenierosModal'
 import BotonTema from '../components/BotonTema'
+import SemanaActual from '../components/SemanaActual'
 
 const SELECT_INCIDENCIAS = `
   *,
@@ -25,6 +26,7 @@ const mapIncidencia = (row) => ({
   lote_codigo: row.lotes?.codigo ?? 'Sin lote asignado',
   fecha_reporte: row.fecha_reporte,
   reportado_por: row.reportado?.nombre ?? 'Sin usuario vinculado',
+  reportado_por_id: row.reportado_por,
   dibujado_por_id: row.dibujado_por_id,
   responsable_id: row.responsable_id,
   dibujado: row.dibujado?.nombre ?? '—',
@@ -117,6 +119,7 @@ const Incidencias = () => {
   const [mostrarIngenieros, setMostrarIngenieros] = useState(false)
   const [filtroMes, setFiltroMes] = useState('todos')
   const [filtroDibujado, setFiltroDibujado] = useState('todos')
+  const [busquedaLote, setBusquedaLote] = useState('')
   const [incidenciaSeleccionada, setIncidenciaSeleccionada] = useState(null)
 
   const cargarIncidencias = useCallback(async () => {
@@ -174,12 +177,15 @@ const Incidencias = () => {
       const nuevasUrls = await Promise.all(archivosNuevos.map(subirImagen))
       const fila = { ...datos, imagenes_urls: [...imagenesExistentes, ...nuevasUrls] }
 
-      const { error } =
+      // Al editar se pide la fila de vuelta: si la RLS no la deja tocar
+      // (no es quien la creó), no hay error pero tampoco filas
+      const { data, error } =
         formulario.modo === 'editar'
-          ? await supabase.from('incidencias').update(fila).eq('id', formulario.incidencia.id)
+          ? await supabase.from('incidencias').update(fila).eq('id', formulario.incidencia.id).select('id')
           : await supabase.from('incidencias').insert({ ...fila, reportado_por: user.id })
 
       if (error) throw error
+      if (formulario.modo === 'editar' && !data?.length) throw new Error('Solo quien creó la incidencia puede editarla.')
       setFormulario(null)
       await cargarIncidencias()
     } catch (err) {
@@ -214,6 +220,7 @@ const Incidencias = () => {
   const incidenciasFiltradas = incidencias
     .filter((i) => filtroMes === 'todos' || i.fecha_reporte.slice(0, 7) === filtroMes)
     .filter((i) => filtroDibujado === 'todos' || i.dibujado === filtroDibujado)
+    .filter((i) => !busquedaLote.trim() || i.lote_codigo.toLowerCase().includes(busquedaLote.trim().toLowerCase()))
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -224,6 +231,7 @@ const Incidencias = () => {
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <h1 className="text-xl font-bold text-slate-50">Incidencias</h1>
+            <SemanaActual />
           </div>
 
           <div className="flex items-center gap-3">
@@ -260,6 +268,8 @@ const Incidencias = () => {
                 setFiltroMes={setFiltroMes}
                 filtroDibujado={filtroDibujado}
                 setFiltroDibujado={setFiltroDibujado}
+                busquedaLote={busquedaLote}
+                setBusquedaLote={setBusquedaLote}
               />
 
               <div className="flex items-center gap-3">
@@ -319,7 +329,7 @@ const Incidencias = () => {
           incidencia={incidenciaSeleccionada}
           onClose={() => setIncidenciaSeleccionada(null)}
           onDelete={handleEliminarIncidencia}
-          onEditar={handleEditar}
+          onEditar={incidenciaSeleccionada.reportado_por_id === user?.id || profile?.role === 'admin' ? handleEditar : null}
           onVerLote={handleVerLote}
         />
       )}

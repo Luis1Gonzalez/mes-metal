@@ -10,10 +10,25 @@ export const calcularDuracion = (inicio, fin) => {
   return `${minutos}min`
 }
 
+export const LANZADO = 'Lanzado a producción'
+
 // Cruza el orden de las fases (tabla fases_produccion) con lo que realmente
 // ocurrió (historial), calculando inicio, fin, quién lo cambió y cuánto duró.
+// La primera fila es el lanzamiento (la primera entrada del historial; en los
+// lotes antiguos es la fase "Pendiente", que ya no es parte del proceso).
 export const calcularFasesConEstado = (lote, historial, nombresFases) => {
-  return nombresFases.map((fase) => {
+  const lanzamiento = historial.length
+    ? [{
+        fase: LANZADO,
+        estado: 'completada',
+        fechaInicio: historial[0].fecha_cambio,
+        fechaFin: null,
+        cambiadoPor: historial[0].cambiado?.nombre ?? null,
+        duracion: null,
+      }]
+    : []
+
+  return [...lanzamiento, ...nombresFases.map((fase) => {
     const indiceEntrada = historial.findIndex((h) => h.fase === fase)
 
     if (indiceEntrada === -1) {
@@ -37,5 +52,5 @@ export const calcularFasesConEstado = (lote, historial, nombresFases) => {
       cambiadoPor: entrada.cambiado?.nombre ?? null,
       duracion: calcularDuracion(entrada.fecha_cambio, fechaFin),
     }
-  })
+  })]
 }

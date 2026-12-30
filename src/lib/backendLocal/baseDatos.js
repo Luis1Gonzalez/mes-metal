@@ -3,8 +3,8 @@ import { crearDatosEjemplo } from './datosEjemplo'
 import { borrarTodosLosArchivos } from './archivos'
 
 // Cambiar la versión cuando cambien los datos de ejemplo, para que se recarguen
-const CLAVE = 'pp-demo-db-v14'
-const CLAVES_ANTIGUAS = Array.from({ length: 13 }, (_, i) => `pp-demo-db-v${i + 1}`)
+const CLAVE = 'pp-demo-db-v15'
+const CLAVES_ANTIGUAS = Array.from({ length: 14 }, (_, i) => `pp-demo-db-v${i + 1}`)
 
 let tablas = null
 
@@ -67,7 +67,7 @@ export const UNICOS = {
 // Columnas que un update no puede cambiar (triggers de la base de datos)
 export const INMUTABLES = {
   incidencias: ['reportado_por', 'created_at'],
-  consumibles: ['stock'], // solo cambia con ajustar_stock_consumible y al recibir
+  consumibles: ['stock', 'unidad'], // el stock solo cambia con las funciones; la unidad no se cambia
 }
 
 // Al borrar una fila de la clave, estas columnas que la apuntan pasan a null

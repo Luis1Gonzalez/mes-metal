@@ -34,7 +34,7 @@ const formatearFecha = (fecha) =>
   new Date(fecha).toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' })
 
 export const construirIncidenciaPdf = async (incidencia, { cargar = cargarImagen } = {}) => {
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
   let y = 20
 
   doc.setFont('helvetica', 'bold')
@@ -103,18 +103,19 @@ export const construirIncidenciaPdf = async (incidencia, { cargar = cargarImagen
     seccion('Imágenes')
     const anchoImagen = (ANCHO - 6) / 2
     const altoMaximo = 85
-    let x = MARGEN
+    // Dos imágenes por fila, en vertical (A4)
+    let columna = 0
     let altoFila = 0
     for (const url of incidencia.imagenes_urls) {
+      const x = MARGEN + columna * (anchoImagen + 6)
       try {
         const img = await cargar(url)
         const escala = Math.min(anchoImagen / img.width, altoMaximo / img.height)
         const ancho = img.width * escala
         const alto = img.height * escala
-        if (y + alto > 280) {
+        if (columna === 0 && y + alto > 280) {
           doc.addPage()
           y = 20
-          x = MARGEN
         }
         doc.addImage(img.dataUrl, img.formato, x, y, ancho, alto)
         altoFila = Math.max(altoFila, alto)
@@ -124,7 +125,12 @@ export const construirIncidenciaPdf = async (incidencia, { cargar = cargarImagen
         doc.text('(No se pudo cargar esta imagen)', x, y + 5)
         altoFila = Math.max(altoFila, 8)
       }
-      x += anchoImagen + 6
+      columna += 1
+      if (columna === 2) {
+        y += altoFila + 6
+        columna = 0
+        altoFila = 0
+      }
     }
     y += altoFila
   }

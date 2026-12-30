@@ -16,6 +16,7 @@ import FiltrosLotes from '../components/lotes/FiltrosLotes'
 import { prefijoCodigoLote, siguienteCodigoLote } from '../utils/codigoLote'
 import { filtrarLotes, agruparPorEstado, FILTROS_VACIOS } from '../utils/filtrosLotes'
 import { generarInformeProduccionPdf } from '../utils/generarInformeProduccionPdf'
+import { animarLotePedido } from '../utils/animarLotePedido'
 import BotonTema from '../components/BotonTema'
 import SemanaActual from '../components/SemanaActual'
 
@@ -91,6 +92,7 @@ const Lotes = () => {
   const [loteACerrar, setLoteACerrar] = useState(null)
   const [filtros, setFiltros] = useState(FILTROS_VACIOS)
   const [destacado, setDestacado] = useState(parametros.get('lote'))
+  const [lotePedido, setLotePedido] = useState(null) // id del lote que alguien acaba de pedirse
   const [generandoInforme, setGenerandoInforme] = useState(false)
   const refsTarjetas = useRef(new Map())
 
@@ -135,6 +137,26 @@ const Lotes = () => {
     }
     cargar()
   }, [vistaArchivados, profile, cargarLotes])
+
+  // Lote recién pedido: cuando ya se ve en su sitio (tablero filtrado en
+  // Programando), se agranda en el centro y vuelve a su posición; luego queda resaltado
+  useEffect(() => {
+    if (!lotePedido || cargando) return
+    const nodo = refsTarjetas.current.get(lotePedido)
+    if (!nodo) return
+    let activo = true
+    const frame = requestAnimationFrame(() => {
+      animarLotePedido(nodo).then(() => {
+        if (!activo) return
+        setDestacado(lotePedido)
+        setLotePedido(null)
+      })
+    })
+    return () => {
+      activo = false
+      cancelAnimationFrame(frame)
+    }
+  }, [lotePedido, cargando])
 
   // Lote destacado (?lote=id): llevarlo a la vista y quitar el destacado al rato
   useEffect(() => {
@@ -228,7 +250,7 @@ const Lotes = () => {
       const hecho = await ejecutar('tomar_lote', { p_lote_id: id }, 'No se pudo asignar el lote')
       if (hecho) {
         setFiltros({ ...FILTROS_VACIOS, estado: 'programando' })
-        setDestacado(id)
+        setLotePedido(id)
       }
       return hecho
     },

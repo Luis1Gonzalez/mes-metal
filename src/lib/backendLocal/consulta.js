@@ -23,7 +23,7 @@ const LECTURA_RESTRINGIDA = {
   lote_fases_historial: 'seccion:lotes',
   lote_involucrados: 'seccion:lotes',
   fases_produccion: 'seccion:lotes',
-  lote_notas: 'lote:notas',
+  lote_notas: 'lote:ver_notas',
   incidencias: 'seccion:incidencias',
   piezas_estandar: 'seccion:piezas',
   herramientas: 'seccion:herramientas',

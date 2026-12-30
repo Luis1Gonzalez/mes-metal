@@ -11,6 +11,7 @@ import { useFases } from '../context/fasesContexto'
 import LoteCard from '../components/lotes/LoteCard'
 import LoteForm from '../components/lotes/LoteForm'
 import FinalizarLoteModal from '../components/lotes/FinalizarLoteModal'
+import CerrarFaseModal from '../components/lotes/CerrarFaseModal'
 import FiltrosLotes from '../components/lotes/FiltrosLotes'
 import { prefijoCodigoLote, siguienteCodigoLote } from '../utils/codigoLote'
 import { filtrarLotes, agruparPorEstado, FILTROS_VACIOS } from '../utils/filtrosLotes'
@@ -79,7 +80,7 @@ const Lotes = () => {
   const [parametros] = useSearchParams()
   const { logout, profile } = useAuth()
   const catalogoFases = useFases()
-  const { nombres: nombresFases, nombreVisible } = catalogoFases
+  const { nombres: nombresFases } = catalogoFases
 
   const [lotes, setLotes] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -87,6 +88,7 @@ const Lotes = () => {
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [vistaArchivados, setVistaArchivados] = useState(false)
   const [loteAFinalizar, setLoteAFinalizar] = useState(null)
+  const [loteACerrar, setLoteACerrar] = useState(null)
   const [filtros, setFiltros] = useState(FILTROS_VACIOS)
   const [destacado, setDestacado] = useState(parametros.get('lote'))
   const [generandoInforme, setGenerandoInforme] = useState(false)
@@ -201,19 +203,11 @@ const Lotes = () => {
     await ejecutar('lanzar_lote', { p_lote_id: lote.id }, 'No se pudo lanzar el lote')
   }
 
-  const handleAvanzarFase = async (lote) => {
-    const indice = nombresFases.indexOf(lote.fase_actual)
-    const siguienteFase = nombresFases[indice + 1]
-    const confirmado = window.confirm(
-      indice === 0 && siguienteFase
-        ? `¿Empezar "${nombreVisible(siguienteFase)}" con el lote ${lote.codigo}?`
-        : siguienteFase
-        ? `¿Marcar "${nombreVisible(lote.fase_actual)}" como finalizada? El lote pasará a la fase "${nombreVisible(siguienteFase)}".`
-        : `¿Confirmas que el lote ${lote.codigo} completó "${nombreVisible(lote.fase_actual)}" y finaliza todo el proceso?`
-    )
-    if (!confirmado) return
-    await ejecutar('avanzar_fase', { p_lote_id: lote.id }, 'No se pudo avanzar la fase')
-  }
+  // Cerrar fase: se confirma en un modal que permite dejar una nota para todos
+  const handleAvanzarFase = (lote) => setLoteACerrar(lote)
+
+  const handleConfirmarCierre = (lote, nota) =>
+    ejecutar('avanzar_fase', { p_lote_id: lote.id, p_nota: nota || null }, 'No se pudo avanzar la fase')
 
   const handleEliminar = async (id) => {
     const confirmado = window.confirm(
@@ -470,6 +464,10 @@ const Lotes = () => {
           </>
         )}
       </main>
+
+      {loteACerrar && (
+        <CerrarFaseModal lote={loteACerrar} onClose={() => setLoteACerrar(null)} onConfirmar={handleConfirmarCierre} />
+      )}
 
       {loteAFinalizar && (
         <FinalizarLoteModal

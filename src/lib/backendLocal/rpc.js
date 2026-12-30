@@ -190,13 +190,22 @@ const funciones = {
     return lote
   },
 
-  avanzar_fase({ p_lote_id }) {
+  avanzar_fase({ p_lote_id, p_nota = null }) {
     const usuario = exigir('lote:avanzar_fase', 'avanzar fases')
     const lote = buscarLote(p_lote_id)
     if (lote.fase_actual == null || lote.estado === 'finalizada') throw new ErrorRpc('El lote no está en producción.')
 
     const fases = nombresFases()
     const siguiente = fases[fases.indexOf(lote.fase_actual) + 1]
+
+    // Nota opcional de quien cierra la fase: se guarda con la fase que se cierra
+    const nota = String(p_nota ?? '').trim()
+    if (nota) {
+      tabla('lote_notas').push({
+        id: crypto.randomUUID(), lote_id: lote.id, fase: lote.fase_actual, autor_id: usuario.id,
+        texto: nota, created_at: new Date().toISOString(), editado_at: null,
+      })
+    }
 
     if (!siguiente) {
       Object.assign(lote, { estado: 'finalizada', fecha_completado: new Date().toISOString() })

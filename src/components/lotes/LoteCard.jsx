@@ -71,7 +71,10 @@ const LoteCard = forwardRef(function LoteCard(
   const puedeEditarCodigo = puedeEditarCodigoLote(rol, lote, user?.id)
   const puedeDeshacer = tieneHistorialDeFases && !lote.archivado && puede(rol, 'lote:deshacer_fase')
   const veIncidencias = puede(rol, 'seccion:incidencias')
-  const veNotas = puede(rol, 'lote:notas') && tieneHistorialDeFases
+  // Las notas las ve toda la oficina; escribirlas sueltas, solo los jefes
+  // (cualquiera que cierre una fase puede dejar una al cerrarla)
+  const veNotas = puede(rol, 'lote:ver_notas') && tieneHistorialDeFases
+  const escribeNotas = puede(rol, 'lote:notas') && !lote.archivado
 
   // En programación se cuentan todas; después, solo las creadas mientras se programaba
   const numIncidencias = enProgramacion ? lote.num_incidencias : lote.num_incidencias_programacion
@@ -226,7 +229,8 @@ const LoteCard = forwardRef(function LoteCard(
   // ---- Botón de incidencias ----
   // En programación: dividido (ver las del lote | crear una nueva vinculada).
   // Después: solo ver las que se crearon durante la programación.
-  const botonIncidencias = !veIncidencias ? null : enProgramacion ? (
+  // Si ya salió de programación y no tuvo ninguna, no se muestra
+  const botonIncidencias = !veIncidencias || (!enProgramacion && numIncidencias === 0) ? null : enProgramacion ? (
     <div className="flex min-w-0 border border-slate-600 rounded-lg overflow-hidden bg-slate-800/70">
       {numIncidencias > 0 && (
         <button
@@ -280,7 +284,7 @@ const LoteCard = forwardRef(function LoteCard(
     botonIncidencias && (
       <div key="incidencias" className={`grid ${tieneHistorialDeFases ? 'col-span-2' : ''}`}>{botonIncidencias}</div>
     ),
-    veNotas && !lote.archivado && (
+    veNotas && escribeNotas && (
       <button key="nota" onClick={() => setModal('notas')} className={contorno}>
         <span className="truncate">Añadir nota</span>
       </button>
@@ -429,7 +433,7 @@ const LoteCard = forwardRef(function LoteCard(
               <NotasLote
                 lote={lote}
                 usuarioId={user?.id}
-                puedeEscribir={!lote.archivado}
+                puedeEscribir={escribeNotas}
                 onCrear={onCrearNota}
                 onEditar={onEditarNota}
               />

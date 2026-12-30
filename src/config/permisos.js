@@ -40,7 +40,8 @@ const REGLAS = {
   'lote:lanzar': ['jefe_turno'],
   'lote:avanzar_fase': ['jefe_turno', 'jefe_procesos'],
   'lote:deshacer_fase': ['jefe_turno', 'jefe_procesos'],
-  'lote:notas': JEFES,
+  'lote:notas': JEFES, // escribir notas sueltas y editarlas
+  'lote:ver_notas': OFICINA,
   'lote:archivar': ['jefe_seccion', 'jefe_procesos'],
   'lote:informe_produccion': JEFES,
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, Construction } from 'lucide-react'
 import { useAuth } from '../context/authContexto'
+import BotonTema from '../components/BotonTema'
 
 const PESTANAS = [
   { clave: 'programas', titulo: 'Programas', texto: 'Aquí se gestionarán los programas de la paneladora.' },
@@ -24,7 +25,10 @@ const Paneladora = () => {
             </Link>
             <h1 className="text-xl font-bold text-slate-50">Paneladora</h1>
           </div>
-          <span className="text-sm text-slate-400">{profile?.nombre}</span>
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-slate-400">{profile?.nombre}</span>
+            <BotonTema />
+          </div>
         </div>
         <div className="max-w-5xl mx-auto px-6 flex gap-1">
           {PESTANAS.map((p) => (

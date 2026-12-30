@@ -5,6 +5,7 @@ import { useAuth } from '../context/authContexto'
 import { puede } from '../config/permisos'
 import { supabase } from '../lib/supabaseClient'
 import { fechaLegible, fechaCompleta } from '../utils/fechas'
+import BotonTema from '../components/BotonTema'
 
 const UNIDADES = ['unidades', 'cajas', 'rollos']
 
@@ -180,7 +181,10 @@ const Consumibles = () => {
             </Link>
             <h1 className="text-xl font-bold text-slate-50">Consumibles</h1>
           </div>
-          <span className="text-sm text-slate-400">{profile?.nombre}</span>
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-slate-400">{profile?.nombre}</span>
+            <BotonTema />
+          </div>
         </div>
         <div className="max-w-5xl mx-auto px-6 flex gap-1">
           {pestanas.map((p) => (

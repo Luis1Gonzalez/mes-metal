@@ -1,5 +1,6 @@
 import { Clock, LogOut } from 'lucide-react'
 import { useAuth } from '../context/authContexto'
+import BotonTema from './BotonTema'
 
 // Usuario registrado al que un administrador todavía no ha asignado rol
 const SinRol = () => {
@@ -7,6 +8,7 @@ const SinRol = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center px-6">
+      <BotonTema flotante />
       <div className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-4">
         <Clock className="w-10 h-10 text-amber-400 mx-auto" />
         <h1 className="text-xl font-bold text-slate-50">Pendiente de asignar rol</h1>

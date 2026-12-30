@@ -9,6 +9,7 @@ import ChapaStockForm from '../components/chapa/ChapaStockForm'
 import ChapaStockTable from '../components/chapa/ChapaStockTable'
 import RetalAltaRapida from '../components/chapa/RetalAltaRapida'
 import RetalesAgrupados from '../components/chapa/RetalesAgrupados'
+import BotonTema from '../components/BotonTema'
 
 const Chapa = () => {
   const navigate = useNavigate()
@@ -170,13 +171,16 @@ const Chapa = () => {
             <h1 className="text-xl font-bold text-slate-50">Chapa</h1>
           </div>
 
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-            Salir
-          </button>
+          <div className="flex items-center gap-3">
+            <BotonTema />
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              Salir
+            </button>
+          </div>
         </div>
 
         <div className="max-w-6xl mx-auto px-6 flex gap-1">

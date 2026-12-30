@@ -3,6 +3,7 @@ import { LogOut } from 'lucide-react'
 import { useAuth } from '../context/authContexto'
 import { puede, ROLES } from '../config/permisos'
 import { SECCIONES } from '../config/secciones'
+import BotonTema from '../components/BotonTema'
 
 const Dashboard = () => {
   const navigate = useNavigate()
@@ -37,6 +38,8 @@ const Dashboard = () => {
                 {profile.nombre} <span className="text-slate-600">· {ROLES[profile.role]}</span>
               </span>
             )}
+
+            <BotonTema />
 
             <button
               onClick={handleLogout}

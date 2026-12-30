@@ -5,6 +5,7 @@ import { useAuth } from '../context/authContexto'
 import { ROLES } from '../config/permisos'
 import { supabase } from '../lib/supabaseClient'
 import { fechaLegible, fechaCompleta } from '../utils/fechas'
+import BotonTema from '../components/BotonTema'
 
 // Gestión de usuarios (solo admin): ver quién hay y asignar roles.
 // Las reglas (solo admin, no cambiarse a sí mismo) las aplica el servidor.
@@ -49,7 +50,10 @@ const Usuarios = () => {
             </Link>
             <h1 className="text-xl font-bold text-slate-50">Usuarios</h1>
           </div>
-          <span className="text-sm text-slate-400">{profile?.nombre}</span>
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-slate-400">{profile?.nombre}</span>
+            <BotonTema />
+          </div>
         </div>
       </header>
 

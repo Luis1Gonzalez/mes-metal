@@ -5,6 +5,7 @@ import { useAuth } from '../context/authContexto'
 import { BACKEND_LOCAL } from '../lib/modo'
 import { USUARIOS_DEMO, PASSWORD_DEMO } from '../lib/backendLocal/cliente'
 import { ROLES } from '../config/permisos'
+import BotonTema from '../components/BotonTema'
 
 const Login = () => {
   const { login } = useAuth()
@@ -44,6 +45,7 @@ const Login = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col lg:flex-row items-center justify-center gap-6 px-6 py-10">
+      <BotonTema flotante />
       <form onSubmit={handleSubmit} className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-8 space-y-5">
         <div>
           <p className="text-slate-400 text-sm font-medium tracking-wide uppercase mb-1">

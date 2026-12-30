@@ -9,6 +9,7 @@ import IncidenciaFilters from '../components/incidencias/IncidenciaFilters'
 import IncidenciaForm from '../components/incidencias/IncidenciaForm'
 import IncidenciaModal from '../components/incidencias/IncidenciaModal'
 import IngenierosModal from '../components/incidencias/IngenierosModal'
+import BotonTema from '../components/BotonTema'
 
 const SELECT_INCIDENCIAS = `
   *,
@@ -225,13 +226,16 @@ const Incidencias = () => {
             <h1 className="text-xl font-bold text-slate-50">Incidencias</h1>
           </div>
 
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-            Salir
-          </button>
+          <div className="flex items-center gap-3">
+            <BotonTema />
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              Salir
+            </button>
+          </div>
         </div>
       </header>
 

@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabaseClient'
 import PiezaCard from '../components/piezas/PiezaCard'
 import PiezaDetailModal from '../components/piezas/PiezaDetailModal'
 import PiezaForm from '../components/piezas/PiezaForm'
+import BotonTema from '../components/BotonTema'
 
 const subirArchivo = async (archivo, prefijo) => {
   const nombreArchivo = `${prefijo}/${crypto.randomUUID()}-${archivo.name}`
@@ -119,13 +120,16 @@ const PiezasEstandar = () => {
             <h1 className="text-xl font-bold text-slate-50">Piezas Estándar</h1>
           </div>
 
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-            Salir
-          </button>
+          <div className="flex items-center gap-3">
+            <BotonTema />
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              Salir
+            </button>
+          </div>
         </div>
       </header>
 

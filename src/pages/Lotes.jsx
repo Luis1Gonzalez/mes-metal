@@ -16,6 +16,7 @@ import { prefijoCodigoLote, siguienteCodigoLote } from '../utils/codigoLote'
 import { filtrarLotes, agruparPorEstado, FILTROS_VACIOS } from '../utils/filtrosLotes'
 import { semanaISO } from '../utils/fechas'
 import { generarInformeProduccionPdf } from '../utils/generarInformeProduccionPdf'
+import BotonTema from '../components/BotonTema'
 
 const DIAS_ANTES_DE_ARCHIVAR = 30
 
@@ -369,6 +370,7 @@ const Lotes = () => {
 
           <div className="flex items-center gap-4">
             {profile?.nombre && <span className="text-sm text-slate-400">{profile.nombre}</span>}
+            <BotonTema />
             <button
               onClick={handleLogout}
               className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-300 hover:text-slate-50 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition-colors"

@@ -1,0 +1,8 @@
+# Demo pública en Netlify: datos en el navegador, rutas con # y app en la raíz
+[build]
+  command = "npm run build:demo"
+  publish = "dist"
+
+[build.environment]
+  BASE_PATH = "/"
+  NODE_VERSION = "22"

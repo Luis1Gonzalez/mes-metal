@@ -140,6 +140,19 @@ const funciones = {
     return lote
   },
 
+  dejar_lote({ p_lote_id }) {
+    const usuario = exigir('lote:dejar', 'dejar lotes')
+    const lote = buscarLote(p_lote_id)
+    if (lote.estado !== 'programando') throw new ErrorRpc('Solo se puede dejar un lote que se está programando.')
+    if (lote.programador_id !== usuario.id && usuario.rol !== 'admin') {
+      throw new ErrorRpc('Solo quien programa el lote puede dejarlo.', '42501')
+    }
+
+    reemplazarTabla('lote_involucrados', tabla('lote_involucrados').filter((i) => i.lote_id !== lote.id))
+    Object.assign(lote, { estado: 'pendiente', programador_id: null, fecha_inicio_programacion: null })
+    return lote
+  },
+
   finalizar_programacion({ p_lote_id, p_puesto, p_escaneo_url }) {
     const usuario = exigir('lote:finalizar_programacion', 'finalizar la programación')
     const lote = buscarLote(p_lote_id)

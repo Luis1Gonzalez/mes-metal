@@ -1,13 +1,15 @@
 import { forwardRef, useState } from 'react'
 import {
-  Pencil, Check, X, Trash2, UserPlus, Users, CheckCircle2, FileText, PlayCircle, ArrowRightCircle,
-  History, Archive, FileDown, Undo2, MessageSquare, GripVertical, AlertTriangle,
+  Pencil, Check, X, UserPlus, Users, CheckCircle2, PlayCircle, ArrowRightCircle,
+  Archive, ChevronLeft, GripVertical, Eye, Plus,
 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/authContexto'
 import { puede, esProgramadorDelLote, puedeEditarCodigoLote } from '../../config/permisos'
 import { useFases } from '../../context/fasesContexto'
+import { estadoVisibleLote } from '../../utils/filtrosLotes'
 import { generarInformeLotePdf } from '../../utils/generarInformeLotePdf'
-import { fechaLegible, fechaCompleta } from '../../utils/fechas'
+import { fechaCompleta } from '../../utils/fechas'
 import BotonMantenerPulsado from '../BotonMantenerPulsado'
 import LoteFasesModal from './LoteFasesModal'
 import DeshacerFaseModal from './DeshacerFaseModal'
@@ -15,44 +17,39 @@ import InvolucradosModal from './InvolucradosModal'
 import NotasLote from './NotasLote'
 import IncidenciasLoteModal from './IncidenciasLoteModal'
 
-const ESTADOS_VISUALES = {
+const ESTILO_ESTADO = {
   pendiente: { label: 'Pendiente', dot: 'bg-red-500', color: 'text-red-400 bg-red-500/10 border-red-500/20' },
   programando: { label: 'Programando', dot: 'bg-yellow-400', color: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20' },
-  finalizada: { label: 'Entregada', dot: 'bg-emerald-400', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
-  estanteria: { label: 'En estantería', dot: 'bg-orange-400', color: 'text-orange-400 bg-orange-500/10 border-orange-500/20' },
+  programado: { label: 'Programado', dot: 'bg-orange-400', color: 'text-orange-400 bg-orange-500/10 border-orange-500/20' },
+  produccion: { label: 'En producción', dot: 'bg-purple-400', color: 'text-purple-300 bg-purple-500/10 border-purple-500/30' },
   almacen: { label: 'En almacén', dot: 'bg-teal-400', color: 'text-teal-400 bg-teal-500/10 border-teal-500/20' },
-  produccion: { label: 'En producción', dot: 'bg-purple-400', color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
+  finalizada: { label: 'Entregada', dot: 'bg-emerald-400', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
 }
 
-const obtenerEstadoVisual = (lote, nombresFases) => {
-  if (lote.estado !== 'programado') return ESTADOS_VISUALES[lote.estado]
-  if (!lote.fase_actual) return ESTADOS_VISUALES.estanteria
+const fechaCorta = (iso) => (iso ? new Date(iso).toLocaleDateString('es-ES') : null)
 
-  const indiceAlmacen = nombresFases.indexOf('Almacén')
-  const indiceFaseActual = nombresFases.indexOf(lote.fase_actual)
-  return indiceAlmacen !== -1 && indiceFaseActual >= indiceAlmacen ? ESTADOS_VISUALES.almacen : ESTADOS_VISUALES.produccion
-}
-
-const Dato = ({ etiqueta, children, title }) => (
-  <p title={title}>
-    <span className="text-slate-500">{etiqueta}:</span> {children}
+const Dato = ({ etiqueta, children, title, ancho = false }) => (
+  <p title={title} className={ancho ? 'col-span-2' : ''}>
+    <span className="text-slate-500">{etiqueta}:</span> <span className="text-slate-300">{children}</span>
   </p>
 )
 
-const botonBase = 'flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors'
-const botonSecundario = `${botonBase} text-slate-300 hover:text-slate-50 bg-slate-800 hover:bg-slate-700 disabled:opacity-50`
-const botonPrincipal =
-  'w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold text-white rounded-lg transition-colors disabled:bg-slate-700'
-const botonPrincipalNeutro = `${botonPrincipal.replace('text-white', 'text-slate-200')} bg-slate-800 hover:bg-slate-700`
+// Botones de la fila de acciones
+const accionPequena = 'flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors disabled:opacity-50'
+const accionTexto = 'px-2 py-1.5 text-xs font-semibold text-red-400 hover:text-red-300 transition-colors'
+// Botones de contorno de la parte de abajo
+const contorno =
+  'flex items-center justify-center gap-1 min-w-0 py-2 px-1.5 text-xs font-semibold text-slate-200 bg-slate-800/70 hover:bg-slate-700 border border-slate-600 rounded-lg transition-colors disabled:opacity-40 disabled:hover:bg-slate-800/70'
 
 const LoteCard = forwardRef(function LoteCard(
   {
     lote, destacado = false, arrastre = null, estiloArrastre,
-    onAutoasignar, onFinalizar, onEliminar, onLanzarProduccion, onAvanzarFase, onArchivar,
+    onAutoasignar, onDejar, onFinalizar, onEliminar, onLanzarProduccion, onAvanzarFase, onArchivar,
     onEditarCodigo, onDeshacerFase, onGuardarInvolucrados, onCrearNota, onEditarNota,
   },
   ref
 ) {
+  const navigate = useNavigate()
   const { user, profile } = useAuth()
   const fases = useFases()
   const [editandoCodigo, setEditandoCodigo] = useState(false)
@@ -61,17 +58,23 @@ const LoteCard = forwardRef(function LoteCard(
   const [lanzando, setLanzando] = useState(false)
   const [avanzando, setAvanzando] = useState(false)
   const [archivando, setArchivando] = useState(false)
-  const [generandoInforme, setGenerandoInforme] = useState(false)
+  const [imprimiendo, setImprimiendo] = useState(false)
   const [modal, setModal] = useState(null) // 'fases' | 'deshacer' | 'involucrados' | 'incidencias' | 'notas'
 
   const rol = profile?.role
-  const estado = obtenerEstadoVisual(lote, fases.nombres)
+  const estadoVisible = estadoVisibleLote(lote, fases.nombres)
+  const estilo = ESTILO_ESTADO[estadoVisible]
   const esMio = esProgramadorDelLote(lote, user?.id)
+  const enProgramacion = lote.estado === 'pendiente' || lote.estado === 'programando'
   const enProduccion = lote.fase_actual != null && lote.estado !== 'finalizada'
   const tieneHistorialDeFases = lote.fase_actual != null || lote.estado === 'finalizada'
   const puedeEditarCodigo = puedeEditarCodigoLote(rol, lote, user?.id)
   const puedeDeshacer = tieneHistorialDeFases && !lote.archivado && puede(rol, 'lote:deshacer_fase')
-  const veNotas = puede(rol, 'lote:notas')
+  const veIncidencias = puede(rol, 'seccion:incidencias')
+  const veNotas = puede(rol, 'lote:notas') && tieneHistorialDeFases
+
+  // En programación se cuentan todas; después, solo las creadas mientras se programaba
+  const numIncidencias = enProgramacion ? lote.num_incidencias : lote.num_incidencias_programacion
 
   // Texto del botón de avance: en la primera fase (lanzado, aún sin empezar)
   // es "Empezar <siguiente>"; en las demás, "Finalizar <actual>"
@@ -118,7 +121,7 @@ const LoteCard = forwardRef(function LoteCard(
     setArchivando(false)
   }
 
-  const handleDescargarInforme = conEstado(setGenerandoInforme, async () => {
+  const handleImprimir = conEstado(setImprimiendo, async () => {
     try {
       await generarInformeLotePdf(lote, fases)
     } catch (err) {
@@ -126,12 +129,173 @@ const LoteCard = forwardRef(function LoteCard(
     }
   })
 
+  // ---- Fila de acciones (izquierda: acción destructiva; derecha: acciones del estado) ----
+  let accionIzquierda = null
+  const accionesDerecha = []
+
+  if (lote.estado === 'pendiente') {
+    if (puede(rol, 'lote:eliminar')) {
+      accionIzquierda = (
+        <button onClick={() => onEliminar(lote.id)} className={accionTexto}>Eliminar</button>
+      )
+    }
+    if (puede(rol, 'lote:tomar')) {
+      accionesDerecha.push(
+        <button key="tomar" onClick={() => onAutoasignar(lote.id)} className={`${accionPequena} text-white bg-blue-600 hover:bg-blue-500`}>
+          <UserPlus className="w-3.5 h-3.5" />
+          Me la pido
+        </button>
+      )
+    }
+  }
+
+  if (lote.estado === 'programando' && esMio) {
+    if (puede(rol, 'lote:dejar')) {
+      accionIzquierda = (
+        <button onClick={() => onDejar(lote)} className={accionTexto}>Dejar el lote</button>
+      )
+    }
+    if (puede(rol, 'lote:involucrar')) {
+      accionesDerecha.push(
+        <button key="involucrar" onClick={() => setModal('involucrados')} className={`${accionPequena} text-slate-200 bg-slate-800 hover:bg-slate-700`}>
+          <Users className="w-3.5 h-3.5" />
+          Involucrar
+        </button>
+      )
+    }
+    if (puede(rol, 'lote:finalizar_programacion')) {
+      accionesDerecha.push(
+        <button key="finalizar" onClick={() => onFinalizar(lote)} className={`${accionPequena} text-white bg-emerald-600 hover:bg-emerald-500`}>
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          Finalizar
+        </button>
+      )
+    }
+  }
+
+  if (lote.estado === 'programado' && !lote.fase_actual && puede(rol, 'lote:lanzar')) {
+    accionesDerecha.push(
+      <button
+        key="lanzar"
+        onClick={conEstado(setLanzando, () => onLanzarProduccion(lote))}
+        disabled={lanzando}
+        className={`${accionPequena} px-4 text-purple-200 bg-purple-500/10 hover:bg-purple-500/20 border border-dashed border-purple-400/50`}
+      >
+        <PlayCircle className="w-3.5 h-3.5" />
+        {lanzando ? 'Lanzando...' : 'Lanzar a producción'}
+      </button>
+    )
+  }
+
+  if (puedeDeshacer) {
+    accionesDerecha.push(
+      <BotonMantenerPulsado
+        key="deshacer"
+        onCompletado={() => setModal('deshacer')}
+        title="Mantén pulsado para deshacer la última fase"
+        className="w-9 h-9 flex items-center justify-center rounded-lg text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40"
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </BotonMantenerPulsado>
+    )
+  }
+
+  if (enProduccion && puede(rol, 'lote:avanzar_fase')) {
+    accionesDerecha.push(
+      <button
+        key="avanzar"
+        onClick={conEstado(setAvanzando, () => onAvanzarFase(lote))}
+        disabled={avanzando}
+        className="flex items-center gap-2 px-4 h-9 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-500 disabled:bg-slate-700 rounded-lg transition-colors"
+      >
+        <ArrowRightCircle className="w-4 h-4" />
+        {avanzando ? 'Guardando...' : textoAvance}
+      </button>
+    )
+  }
+
+  if (lote.estado === 'finalizada' && !lote.archivado && puede(rol, 'lote:archivar')) {
+    accionesDerecha.push(
+      <button key="archivar" onClick={handleArchivar} disabled={archivando} className={`${accionPequena} text-slate-200 bg-slate-800 hover:bg-slate-700`}>
+        <Archive className="w-3.5 h-3.5" />
+        {archivando ? 'Generando informe...' : 'Archivar'}
+      </button>
+    )
+  }
+
+  // ---- Botón de incidencias ----
+  // En programación: dividido (ver las del lote | crear una nueva vinculada).
+  // Después: solo ver las que se crearon durante la programación.
+  const botonIncidencias = !veIncidencias ? null : enProgramacion ? (
+    <div className="flex min-w-0 border border-slate-600 rounded-lg overflow-hidden bg-slate-800/70">
+      {numIncidencias > 0 && (
+        <button
+          onClick={() => setModal('incidencias')}
+          title="Ver las incidencias del lote"
+          className="flex items-center gap-1 px-2.5 text-xs font-semibold text-amber-300 hover:bg-slate-700 border-r border-slate-600 transition-colors"
+        >
+          <Eye className="w-3.5 h-3.5" />
+          {numIncidencias}
+        </button>
+      )}
+      <button
+        onClick={() => navigate(`/incidencias?nueva=${lote.id}`)}
+        title="Añadir una incidencia a este lote"
+        className="flex-1 flex items-center justify-center gap-1.5 min-w-0 py-2 px-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition-colors"
+      >
+        <Plus className="w-3.5 h-3.5 shrink-0" />
+        <span className="truncate">Incidencia</span>
+      </button>
+    </div>
+  ) : (
+    <button
+      onClick={() => setModal('incidencias')}
+      disabled={numIncidencias === 0}
+      title={numIncidencias === 0 ? 'Sin incidencias durante la programación' : 'Incidencias registradas durante la programación'}
+      className="flex items-stretch min-w-0 text-xs font-semibold text-slate-200 bg-slate-800/70 hover:bg-slate-700 border border-slate-600 rounded-lg overflow-hidden transition-colors disabled:opacity-40 disabled:hover:bg-slate-800/70"
+    >
+      <span className={`flex items-center gap-1 px-2.5 border-r border-slate-600 ${numIncidencias > 0 ? 'text-amber-300' : ''}`}>
+        <Eye className="w-3.5 h-3.5" />
+        {numIncidencias > 0 && numIncidencias}
+      </span>
+      <span className="flex-1 py-2 px-2 truncate">Incidencias</span>
+    </button>
+  )
+
+  const botonesInferiores = [
+    tieneHistorialDeFases && (
+      <button key="fases" onClick={() => setModal('fases')} className={contorno}>
+        Fases
+      </button>
+    ),
+    lote.escaneo_url && (
+      <button key="escaneo" onClick={() => window.open(lote.escaneo_url, '_blank', 'noopener,noreferrer')} className={contorno}>
+        Escaneo
+      </button>
+    ),
+    <button key="imprimir" onClick={handleImprimir} disabled={imprimiendo} className={contorno}>
+      {imprimiendo ? 'Generando...' : 'Imprimir'}
+    </button>,
+    // En producción ocupa dos huecos, como en el tablero del taller
+    botonIncidencias && (
+      <div key="incidencias" className={`grid ${tieneHistorialDeFases ? 'col-span-2' : ''}`}>{botonIncidencias}</div>
+    ),
+    veNotas && !lote.archivado && (
+      <button key="nota" onClick={() => setModal('notas')} className={contorno}>
+        <span className="truncate">Añadir nota</span>
+      </button>
+    ),
+  ].filter(Boolean)
+
+  const columnas = botonesInferiores.length > 2 ? 'grid-cols-3' : 'grid-cols-2'
+  const ultimaNota = lote.notas.at(-1)
+
   return (
     <>
       <div
         ref={ref}
         style={estiloArrastre}
-        className={`h-full flex flex-col bg-slate-900 border border-slate-800 rounded-xl p-5 animar-entrada ${destacado ? 'animar-destacado border-amber-400/60' : ''}`}
+        className={`siempre-oscuro h-full flex flex-col bg-slate-900 border border-slate-800 rounded-xl p-5 animar-entrada ${destacado ? 'animar-destacado border-amber-400/60' : ''}`}
       >
         {/* Cabecera: código y estado */}
         <div className="flex items-start justify-between gap-2">
@@ -164,7 +328,7 @@ const LoteCard = forwardRef(function LoteCard(
               </form>
             ) : (
               <>
-                <p className="text-sm font-semibold text-slate-50 truncate">{lote.codigo}</p>
+                <p className="text-sm font-bold text-slate-50 truncate">{lote.codigo}</p>
                 {puedeEditarCodigo && (
                   <button
                     onClick={() => {
@@ -181,178 +345,77 @@ const LoteCard = forwardRef(function LoteCard(
             )}
           </div>
 
-          <span className={`shrink-0 flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border ${estado.color}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${estado.dot}`} />
-            {estado.label}
+          <span className={`shrink-0 flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${estilo.color}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${estilo.dot}`} />
+            {estilo.label}
           </span>
         </div>
 
-        {/* Fase: el hueco se reserva siempre para que los datos empiecen a la misma altura */}
-        <div className="h-7 mt-2.5 mb-2.5">
-          {enProduccion && (
-            <span
-              className="inline-block px-2.5 py-1 rounded-md text-xs font-bold text-white shadow-sm"
-              style={{ backgroundColor: fases.colorFase(lote.fase_actual) }}
+        {/* Datos en dos columnas (ocupan el espacio libre; las acciones quedan siempre abajo) */}
+        <div className="flex-1 mt-4 grid grid-cols-2 content-start gap-x-4 gap-y-1.5 text-xs">
+          <Dato etiqueta="Creó" title={fechaCompleta(lote.created_at)}>{lote.creador_nombre}</Dato>
+          {lote.programador_nombre ? (
+            <Dato
+              etiqueta={lote.estado === 'programando' ? 'Programando' : 'Programó'}
+              title={lote.fecha_inicio_programacion ? `Desde ${fechaCompleta(lote.fecha_inicio_programacion)}` : undefined}
             >
-              {fases.nombreVisible(lote.fase_actual)}
-            </span>
-          )}
-        </div>
-
-        {/* Datos (ocupan el espacio libre; los botones quedan siempre abajo) */}
-        <div className="flex-1 space-y-1 text-xs text-slate-400">
-          <Dato etiqueta="Creó" title={fechaCompleta(lote.created_at)}>
-            {lote.creador_nombre} · {fechaLegible(lote.created_at)}
-          </Dato>
-          {lote.programador_nombre && (
-            <Dato etiqueta={lote.estado === 'programando' ? 'Programando' : 'Programó'} title={fechaCompleta(lote.fecha_inicio_programacion)}>
               {lote.programador_nombre}
-              {lote.estado === 'programando' && lote.fecha_inicio_programacion && ` · desde ${fechaLegible(lote.fecha_inicio_programacion)}`}
             </Dato>
-          )}
-          {lote.involucrados.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="text-slate-500">Con:</span>
-              {lote.involucrados.map((u) => (
-                <span key={u.id} className="px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/20">
-                  {u.nombre}
-                </span>
-              ))}
-            </div>
+          ) : (
+            <span />
           )}
           {lote.fecha_finalizacion && (
-            <Dato etiqueta="Programado" title={fechaCompleta(lote.fecha_finalizacion)}>
-              {fechaLegible(lote.fecha_finalizacion)}
-            </Dato>
+            <Dato etiqueta="Programado el" title={fechaCompleta(lote.fecha_finalizacion)}>{fechaCorta(lote.fecha_finalizacion)}</Dato>
           )}
-          {lote.puesto != null && !enProduccion && <Dato etiqueta="Puesto en estantería">{lote.puesto}</Dato>}
+          {lote.puesto != null && !enProduccion && <Dato etiqueta="Puesto">{lote.puesto}</Dato>}
+          {lote.involucrados.length > 0 && (
+            <Dato etiqueta="Involucrados">{lote.involucrados.map((u) => u.nombre).join(', ')}</Dato>
+          )}
           {lote.fecha_completado && (
-            <Dato etiqueta="Entregado" title={fechaCompleta(lote.fecha_completado)}>
-              {fechaLegible(lote.fecha_completado)}
-            </Dato>
+            <Dato etiqueta="Entregado" title={fechaCompleta(lote.fecha_completado)}>{fechaCorta(lote.fecha_completado)}</Dato>
+          )}
+          {enProduccion && (
+            <p className="col-span-2 flex items-center gap-2 mt-1">
+              <span className="text-slate-500">Fase actual:</span>
+              <span
+                className="px-2.5 py-1 rounded-md text-xs font-bold text-white shadow-sm"
+                style={{ backgroundColor: fases.colorFase(lote.fase_actual) }}
+              >
+                {fases.nombreVisible(lote.fase_actual)}
+              </span>
+            </p>
           )}
         </div>
 
-        {/* Pie: acciones secundarias y, debajo, la acción principal a todo el ancho */}
-        <div className="mt-4 pt-3 border-t border-slate-800 space-y-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {tieneHistorialDeFases && (
-              <button onClick={() => setModal('fases')} className={botonSecundario}>
-                <History className="w-3.5 h-3.5" />
-                Ver fases
-              </button>
-            )}
-
-            {lote.escaneo_url && (
-              <button onClick={() => window.open(lote.escaneo_url, '_blank', 'noopener,noreferrer')} className={botonSecundario}>
-                <FileText className="w-3.5 h-3.5" />
-                Ver escaneo
-              </button>
-            )}
-
-            {puede(rol, 'seccion:incidencias') && (
-              <button
-                onClick={() => setModal('incidencias')}
-                className={`${botonSecundario} ${lote.num_incidencias > 0 ? 'text-amber-300' : ''}`}
-              >
-                <AlertTriangle className="w-3.5 h-3.5" />
-                Incidencias{lote.num_incidencias > 0 && ` (${lote.num_incidencias})`}
-              </button>
-            )}
-
-            {veNotas && (
-              <button onClick={() => setModal('notas')} className={botonSecundario}>
-                <MessageSquare className="w-3.5 h-3.5" />
-                Notas{lote.notas.length > 0 && ` (${lote.notas.length})`}
-              </button>
-            )}
-
-            {lote.estado === 'programando' && esMio && puede(rol, 'lote:involucrar') && (
-              <button onClick={() => setModal('involucrados')} className={botonSecundario}>
-                <Users className="w-3.5 h-3.5" />
-                Involucrar
-              </button>
-            )}
-
-            {puedeDeshacer && (
-              <BotonMantenerPulsado
-                onCompletado={() => setModal('deshacer')}
-                title="Mantén pulsado para deshacer la última fase"
-                className={`${botonBase} text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30`}
-              >
-                <Undo2 className="w-3.5 h-3.5" />
-                Deshacer
-              </BotonMantenerPulsado>
-            )}
-
-            {lote.estado === 'pendiente' && puede(rol, 'lote:eliminar') && (
-              <button
-                onClick={() => onEliminar(lote.id)}
-                className={`${botonBase} font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 ml-auto`}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Eliminar
-              </button>
-            )}
-          </div>
-
-          {lote.estado === 'pendiente' && puede(rol, 'lote:tomar') && (
-            <button onClick={() => onAutoasignar(lote.id)} className={`${botonPrincipal} bg-blue-600 hover:bg-blue-500`}>
-              <UserPlus className="w-4 h-4" />
-              Me la pido
-            </button>
-          )}
-
-          {lote.estado === 'programando' && esMio && puede(rol, 'lote:finalizar_programacion') && (
-            <button onClick={() => onFinalizar(lote)} className={`${botonPrincipal} bg-emerald-600 hover:bg-emerald-500`}>
-              <CheckCircle2 className="w-4 h-4" />
-              Finalizar
-            </button>
-          )}
-
-          {lote.estado === 'programado' && !lote.fase_actual && puede(rol, 'lote:lanzar') && (
-            <button
-              onClick={conEstado(setLanzando, () => onLanzarProduccion(lote))}
-              disabled={lanzando}
-              className={`${botonPrincipal} bg-purple-600 hover:bg-purple-500`}
-            >
-              <PlayCircle className="w-4 h-4" />
-              {lanzando ? 'Lanzando...' : 'Lanzar a producción'}
-            </button>
-          )}
-
-          {enProduccion && puede(rol, 'lote:avanzar_fase') && (
-            <button
-              onClick={conEstado(setAvanzando, () => onAvanzarFase(lote))}
-              disabled={avanzando}
-              className={`${botonPrincipal} bg-purple-600 hover:bg-purple-500`}
-            >
-              <ArrowRightCircle className="w-4 h-4" />
-              {avanzando ? 'Guardando...' : textoAvance}
-            </button>
-          )}
-
-          {lote.estado === 'finalizada' && !lote.archivado && puede(rol, 'lote:archivar') && (
-            <button onClick={handleArchivar} disabled={archivando} className={`${botonPrincipalNeutro}`}>
-              <Archive className="w-4 h-4" />
-              {archivando ? 'Generando informe...' : 'Archivar'}
-            </button>
-          )}
-
-          {lote.archivado && (
-            <button onClick={handleDescargarInforme} disabled={generandoInforme} className={`${botonPrincipalNeutro}`}>
-              <FileDown className="w-4 h-4" />
-              {generandoInforme ? 'Generando...' : 'Informe'}
-            </button>
-          )}
+        {/* Acciones del estado (la fila se reserva siempre para que todas las tarjetas cuadren) */}
+        <div className="mt-4 pt-3 border-t border-slate-300/50 min-h-[3.25rem] flex items-center justify-between gap-2">
+          <div>{accionIzquierda}</div>
+          <div className="flex flex-wrap items-center justify-end gap-2">{accionesDerecha}</div>
         </div>
+
+        {/* Botones de consulta */}
+        <div className={`mt-3 pt-3 border-t border-slate-800 grid ${columnas} gap-2`}>{botonesInferiores}</div>
+
+        {veNotas && (
+          <button
+            onClick={() => setModal('notas')}
+            className="mt-3 text-xs text-center text-slate-500 hover:text-slate-300 truncate transition-colors"
+            title={ultimaNota ? ultimaNota.texto : undefined}
+          >
+            {ultimaNota
+              ? `${lote.notas.length} ${lote.notas.length === 1 ? 'nota' : 'notas'} · ${ultimaNota.autor_nombre}: ${ultimaNota.texto}`
+              : 'Sin notas'}
+          </button>
+        )}
       </div>
 
       {modal === 'fases' && <LoteFasesModal lote={lote} onClose={() => setModal(null)} />}
       {modal === 'deshacer' && (
         <DeshacerFaseModal lote={lote} onClose={() => setModal(null)} onConfirmar={onDeshacerFase} />
       )}
-      {modal === 'incidencias' && <IncidenciasLoteModal lote={lote} onClose={() => setModal(null)} />}
+      {modal === 'incidencias' && (
+        <IncidenciasLoteModal lote={lote} soloProgramacion={!enProgramacion} onClose={() => setModal(null)} />
+      )}
       {modal === 'notas' && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setModal(null)}>
           <div onClick={(e) => e.stopPropagation()} className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col">

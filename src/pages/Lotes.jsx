@@ -13,7 +13,7 @@ import LoteForm from '../components/lotes/LoteForm'
 import FinalizarLoteModal from '../components/lotes/FinalizarLoteModal'
 import FiltrosLotes from '../components/lotes/FiltrosLotes'
 import { prefijoCodigoLote, siguienteCodigoLote } from '../utils/codigoLote'
-import { filtrarLotes, FILTROS_VACIOS } from '../utils/filtrosLotes'
+import { filtrarLotes, agruparPorEstado, FILTROS_VACIOS } from '../utils/filtrosLotes'
 import { semanaISO } from '../utils/fechas'
 import { generarInformeProduccionPdf } from '../utils/generarInformeProduccionPdf'
 
@@ -26,7 +26,7 @@ const SELECT_TABLERO = `
   programador:profiles!programador_id(nombre),
   involucrados:lote_involucrados(usuario:profiles!usuario_id(id, nombre)),
   notas:lote_notas(id, fase, texto, created_at, editado_at, autor_id, autor:profiles!autor_id(nombre)),
-  incidencias(id)
+  incidencias(id, created_at)
 `
 
 const mapLote = (row) => ({
@@ -35,6 +35,10 @@ const mapLote = (row) => ({
   programador_nombre: row.programador?.nombre ?? null,
   involucrados: (row.involucrados ?? []).map((i) => i.usuario).filter(Boolean),
   num_incidencias: row.incidencias?.length ?? 0,
+  // Las creadas mientras se programaba (las únicas que se ven en la tarjeta tras salir de programación)
+  num_incidencias_programacion: (row.incidencias ?? []).filter(
+    (i) => !row.fecha_finalizacion || i.created_at <= row.fecha_finalizacion
+  ).length,
   notas: (row.notas ?? [])
     .map((n) => ({ ...n, autor_nombre: n.autor?.nombre ?? 'Desconocido' }))
     .sort((a, b) => a.created_at.localeCompare(b.created_at)),
@@ -138,7 +142,8 @@ const Lotes = () => {
     return () => clearTimeout(t)
   }, [destacado, cargando])
 
-  const lotesVisibles = useMemo(() => filtrarLotes(lotes, filtros), [lotes, filtros])
+  const lotesVisibles = useMemo(() => filtrarLotes(lotes, filtros, nombresFases), [lotes, filtros, nombresFases])
+  const grupos = useMemo(() => agruparPorEstado(lotesVisibles, nombresFases), [lotesVisibles, nombresFases])
 
   const handleLogout = async () => {
     await logout()
@@ -225,6 +230,13 @@ const Lotes = () => {
 
   const acciones = {
     onAutoasignar: (id) => ejecutar('tomar_lote', { p_lote_id: id }, 'No se pudo asignar el lote'),
+    onDejar: async (lote) => {
+      const confirmado = window.confirm(
+        `¿Dejar el lote ${lote.codigo}? Volverá a pendientes para que otro programador se lo pida.`
+      )
+      if (!confirmado) return
+      await ejecutar('dejar_lote', { p_lote_id: lote.id }, 'No se pudo dejar el lote')
+    },
     onFinalizar: setLoteAFinalizar,
     onEliminar: handleEliminar,
     onLanzarProduccion: handleLanzarProduccion,
@@ -250,6 +262,9 @@ const Lotes = () => {
 
   const handleSoltar = async ({ active, over }) => {
     if (!over || active.id === over.id) return
+    // Solo se reordena dentro de la misma sección
+    const grupoDe = (id) => grupos.find((g) => g.lotes.some((l) => l.id === id))?.valor
+    if (grupoDe(active.id) !== grupoDe(over.id)) return
 
     const ids = lotesVisibles.map((l) => l.id)
     const nuevoOrden = arrayMove(ids, ids.indexOf(active.id), ids.indexOf(over.id))
@@ -302,7 +317,7 @@ const Lotes = () => {
     else refsTarjetas.current.delete(id)
   }
 
-  const tarjetas = lotesVisibles.map((lote) => {
+  const tarjeta = (lote) => {
     const props = { lote, destacado: lote.id === destacado, ...acciones }
     return puedePriorizar ? (
       <div key={lote.id} ref={registrarRef(lote.id)} className="h-full">
@@ -311,7 +326,28 @@ const Lotes = () => {
     ) : (
       <LoteCard key={lote.id} {...props} ref={registrarRef(lote.id)} />
     )
-  })
+  }
+
+  // Secciones por estado (Pendientes, Programando, Programados...)
+  const secciones = grupos.map((g) => (
+    <section key={g.valor} className="mb-8">
+      <div className="flex items-center gap-3 mb-3">
+        <h2 className="text-xs font-semibold tracking-wider uppercase text-slate-400">{g.seccion}</h2>
+        <span className="text-xs text-slate-500">{g.lotes.length}</span>
+        <div className="flex-1 h-px bg-slate-700" />
+      </div>
+      {/* auto-rows-fr: dentro de cada sección, todas las tarjetas miden lo mismo */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-fr gap-4">
+        {puedePriorizar ? (
+          <SortableContext items={g.lotes.map((l) => l.id)} strategy={rectSortingStrategy}>
+            {g.lotes.map(tarjeta)}
+          </SortableContext>
+        ) : (
+          g.lotes.map(tarjeta)
+        )}
+      </div>
+    </section>
+  ))
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -421,18 +457,13 @@ const Lotes = () => {
             )}
 
             {!cargando && !error && lotesVisibles.length > 0 && (
-              // auto-rows-fr: todas las filas miden lo que la tarjeta más alta (mismo tamaño para todas)
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-fr gap-4">
-                {puedePriorizar ? (
-                  <DndContext sensors={sensores} collisionDetection={closestCenter} onDragEnd={handleSoltar}>
-                    <SortableContext items={lotesVisibles.map((l) => l.id)} strategy={rectSortingStrategy}>
-                      {tarjetas}
-                    </SortableContext>
-                  </DndContext>
-                ) : (
-                  tarjetas
-                )}
-              </div>
+              puedePriorizar ? (
+                <DndContext sensors={sensores} collisionDetection={closestCenter} onDragEnd={handleSoltar}>
+                  {secciones}
+                </DndContext>
+              ) : (
+                secciones
+              )
             )}
           </>
         )}

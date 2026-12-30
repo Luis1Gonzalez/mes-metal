@@ -34,6 +34,7 @@ const REGLAS = {
   'lote:editar_codigo': ['jefe_seccion'], // además, quien lo creó (ver puedeEditarCodigoLote)
   'lote:priorizar': ['jefe_seccion'],
   'lote:tomar': ['programador', 'jefe_seccion'],
+  'lote:dejar': ['programador', 'jefe_seccion'], // solo el que lo programa
   'lote:finalizar_programacion': ['programador', 'jefe_seccion'], // solo el que lo programa
   'lote:involucrar': ['programador', 'jefe_seccion'], // solo el que lo programa
   'lote:lanzar': ['jefe_turno'],

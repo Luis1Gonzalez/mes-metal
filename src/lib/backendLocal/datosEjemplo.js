@@ -154,10 +154,21 @@ export const crearDatosEjemplo = () => {
       descripcion: 'Pieza con medida distinta a la especificada en el pedido original.',
       piezas: ['PZ-1903-C'],
     },
+    // Creadas mientras se programaban (son las que se ven en la tarjeta del lote)
+    {
+      lote: '26LOTE 29/30_1', horas: 2, reportado: 'u-programador-1', dibujado: 'Hugo Ferrer', responsable: 'Hugo Ferrer', minutos: null,
+      descripcion: 'Falta el plano de la pieza 7 en el pedido; pedido a Ingeniería.',
+      piezas: ['PZ-3107-A'],
+    },
+    {
+      lote: '26LOTE 24/26_2', horas: 50, reportado: 'u-programador-2', dibujado: 'Nuria Blanco', responsable: 'Javier Ruiz', minutos: 25,
+      descripcion: 'El espesor del plano no coincide con el material en stock; se programa en 1,5 mm.',
+      piezas: ['PZ-2011-B', 'PZ-2012-B'],
+    },
   ].map((i) => ({
     id: id('inc'),
     lote_id: loteId(i.lote),
-    fecha_reporte: soloFecha(haceDias(i.dias)),
+    fecha_reporte: soloFecha(i.horas != null ? haceHoras(i.horas) : haceDias(i.dias)),
     reportado_por: i.reportado,
     dibujado_por_id: idIngeniero(i.dibujado),
     responsable_id: idIngeniero(i.responsable),
@@ -165,7 +176,7 @@ export const crearDatosEjemplo = () => {
     descripcion: i.descripcion,
     piezas_afectadas: i.piezas,
     imagenes_urls: [],
-    created_at: haceDias(i.dias),
+    created_at: i.horas != null ? haceHoras(i.horas) : haceDias(i.dias),
   }))
 
   // Programadores involucrados (informativo) en el lote que Laura está programando
